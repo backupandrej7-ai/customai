@@ -1,0 +1,611 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspacePlan {
+  DEMO
+  PRO
+  ENTERPRISE
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  ANALYST
+  REVIEWER
+  MEMBER
+}
+
+enum EmailProvider {
+  GMAIL
+  DEMO
+}
+
+enum EmailProfileStatus {
+  ACTIVE
+  NEEDS_REAUTH
+  DISCONNECTED
+  ERROR
+}
+
+enum RuleStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum RuleMode {
+  SUGGEST_ONLY
+  AUTO_LABEL_ONLY
+  AUTO_DRAFT
+  FULL_AUTO_LOW_RISK
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ParsedRuleStatus {
+  VALID
+  WARNING
+  INVALID
+}
+
+enum ConflictState {
+  NONE
+  POSSIBLE
+  BLOCKING
+}
+
+enum DocumentSourceType {
+  UPLOAD
+  EMAIL_ATTACHMENT
+  GENERATED
+}
+
+enum DocumentProcessingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum EmailProcessingState {
+  NEW
+  QUEUED
+  PROCESSING
+  PROCESSED
+  NEEDS_APPROVAL
+  FAILED
+}
+
+enum ProcessingMode {
+  SIMULATION
+  LIVE
+  SANDBOX
+}
+
+enum ProcessingStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum TriggeredBy {
+  SYSTEM
+  USER
+  SCHEDULE
+}
+
+enum ActionType {
+  APPLY_LABEL
+  REMOVE_LABEL
+  MARK_READ
+  MARK_UNREAD
+  ARCHIVE
+  CREATE_DRAFT
+  REPLY
+  REPLY_ALL
+  FORWARD
+  ESCALATE
+  NOTIFY
+  EXTRACT_FACTS
+  SUMMARIZE
+  CREATE_TASK
+  ANSWER_WITH_KNOWLEDGE
+  REQUEST_APPROVAL
+}
+
+enum ProposedActionStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+  EXECUTED
+  FAILED
+  SKIPPED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+enum ActorType {
+  USER
+  SYSTEM
+  AI
+}
+
+enum ModelPurpose {
+  CLASSIFICATION
+  FACT_EXTRACTION
+  RULE_PARSING
+  PLANNING
+  DRAFTING
+  DOCUMENT_QA
+}
+
+enum ProviderName {
+  OPENROUTER
+}
+
+enum ExtractedDatasetMode {
+  SINGLE_RECORD
+  MULTI_ROW
+  INFERRED
+}
+
+model User {
+  id                 String                @id @default(cuid())
+  email              String                @unique
+  passwordHash       String?
+  name               String?
+  image              String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  memberships        WorkspaceMembership[]
+  createdRules       Rule[]                @relation("RuleCreatedBy")
+  uploadedDocs       Document[]            @relation("DocumentUploadedBy")
+  createdProfiles    EmailProfile[]        @relation("EmailProfileCreatedBy")
+  requestedApprovals ApprovalRequest[]     @relation("ApprovalRequestedBy")
+  decidedApprovals   ApprovalRequest[]     @relation("ApprovalDecidedBy")
+  accounts           Account[]
+  sessions           Session[]
+  emailOAuthStates   EmailOAuthState[]
+}
+
+model Workspace {
+  id               String               @id @default(cuid())
+  name             String
+  slug             String               @unique
+  plan             WorkspacePlan        @default(DEMO)
+  settings         Json?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  memberships      WorkspaceMembership[]
+  emailProfiles    EmailProfile[]
+  rules            Rule[]
+  documents        Document[]
+  documentChunks   DocumentChunk[]
+  emailMessages    EmailMessage[]
+  processingRuns   ProcessingRun[]
+  proposedActions  ProposedAction[]
+  auditEvents      AuditEvent[]
+  approvalRequests ApprovalRequest[]
+  aiModelConfigs   AIModelConfig[]
+  emailOAuthStates EmailOAuthState[]
+  extractedDatasets ExtractedDataset[]
+  extractedDataRows ExtractedDataRow[]
+}
+
+model WorkspaceMembership {
+  id          String        @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model EmailProfile {
+  id                String             @id @default(cuid())
+  workspaceId       String
+  createdById       String
+  provider          EmailProvider
+  status            EmailProfileStatus @default(ACTIVE)
+  emailAddress      String
+  displayName       String?
+  externalAccountId String?
+  oauthScopes       Json?
+  syncCursor        String?
+  settings          Json?
+  lastSyncedAt      DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  workspace         Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy         User               @relation("EmailProfileCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  emailMessages     EmailMessage[]
+  processingRuns    ProcessingRun[]
+  extractedDataRows ExtractedDataRow[]
+
+  @@index([workspaceId])
+  @@unique([workspaceId, emailAddress])
+}
+
+model Rule {
+  id                String        @id @default(cuid())
+  workspaceId       String
+  createdById       String
+  name              String
+  naturalLanguage   String
+  description       String?
+  status            RuleStatus    @default(DRAFT)
+  mode              RuleMode      @default(SUGGEST_ONLY)
+  priority          Int           @default(100)
+  riskLevel         RiskLevel     @default(MEDIUM)
+  approvalRequired  Boolean       @default(true)
+  conflictState     ConflictState @default(NONE)
+  ambiguityWarnings Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  workspace         Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy         User          @relation("RuleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  parsedRule        ParsedRule?
+  extractedDatasets ExtractedDataset[]
+  extractedDataRows ExtractedDataRow[]
+
+  @@index([workspaceId, status, priority])
+}
+
+model ParsedRule {
+  id               String           @id @default(cuid())
+  ruleId           String           @unique
+  schemaVersion    String
+  parsedRule       Json
+  validationStatus ParsedRuleStatus @default(VALID)
+  normalizedHash   String
+  warnings         Json?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  rule             Rule             @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id               String                   @id @default(cuid())
+  workspaceId      String
+  uploadedById     String
+  sourceType       DocumentSourceType
+  title            String
+  filename         String
+  mimeType         String
+  storageKey       String
+  sizeBytes        Int
+  checksum         String?
+  parsedText       String?
+  metadata         Json?
+  extractedFacts   Json?
+  processingStatus DocumentProcessingStatus @default(PENDING)
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  workspace        Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  uploadedBy       User                     @relation("DocumentUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  chunks           DocumentChunk[]
+  attachments      EmailAttachment[]
+  extractedDataRows ExtractedDataRow[]
+
+  @@index([workspaceId, sourceType, processingStatus])
+}
+
+model DocumentChunk {
+  id          String                @id @default(cuid())
+  workspaceId String
+  documentId  String
+  chunkIndex  Int
+  content     String
+  tokenCount  Int?
+  pageStart   Int?
+  pageEnd     Int?
+  sheetName   String?
+  rowStart    Int?
+  rowEnd      Int?
+  metadata    Json?
+  createdAt   DateTime              @default(now())
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document    Document              @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, documentId])
+  @@unique([documentId, chunkIndex])
+}
+
+model EmailMessage {
+  id               String               @id @default(cuid())
+  workspaceId      String
+  emailProfileId   String
+  externalId       String
+  threadExternalId String
+  subject          String?
+  snippet          String?
+  bodyText         String?
+  bodyHtml         String?
+  fromAddress      String
+  toAddresses      Json
+  ccAddresses      Json?
+  bccAddresses     Json?
+  labels           Json?
+  metadata         Json?
+  normalizedSnapshot Json?
+  receivedAt       DateTime
+  processingState  EmailProcessingState @default(NEW)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  emailProfile     EmailProfile         @relation(fields: [emailProfileId], references: [id], onDelete: Cascade)
+  attachments      EmailAttachment[]
+  processingRuns   ProcessingRun[]
+  extractedDataRows ExtractedDataRow[]
+
+  @@index([workspaceId, emailProfileId, receivedAt])
+  @@unique([emailProfileId, externalId])
+}
+
+model EmailAttachment {
+  id            String       @id @default(cuid())
+  emailMessageId String
+  documentId    String?
+  filename      String
+  mimeType      String
+  sizeBytes     Int
+  externalId    String?
+  checksum      String?
+  extractedText String?
+  metadata      Json?
+  createdAt     DateTime     @default(now())
+  emailMessage  EmailMessage @relation(fields: [emailMessageId], references: [id], onDelete: Cascade)
+  document      Document?    @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  extractedDataRows ExtractedDataRow[]
+
+  @@index([emailMessageId])
+}
+
+model ProcessingRun {
+  id               String           @id @default(cuid())
+  workspaceId      String
+  emailProfileId   String
+  emailMessageId   String
+  processingKey    String?
+  mode             ProcessingMode
+  status           ProcessingStatus @default(PENDING)
+  triggeredBy      TriggeredBy
+  emailIntent      String?
+  summary          String?
+  inputSnapshot    Json?
+  stageTrace       Json?
+  retrievalSnapshot Json?
+  riskSummary      Json?
+  modelMetadata    Json?
+  errorSummary     String?
+  structuredResult Json?
+  startedAt        DateTime         @default(now())
+  completedAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  workspace        Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  emailProfile     EmailProfile     @relation(fields: [emailProfileId], references: [id], onDelete: Cascade)
+  emailMessage     EmailMessage     @relation(fields: [emailMessageId], references: [id], onDelete: Cascade)
+  proposedActions  ProposedAction[]
+  approvalRequests ApprovalRequest[]
+  extractedDataRows ExtractedDataRow[]
+
+  @@index([workspaceId, status, startedAt])
+  @@index([workspaceId, processingKey])
+}
+
+model ExtractedDataset {
+  id          String               @id @default(cuid())
+  workspaceId String
+  ruleId      String
+  datasetKey  String
+  title       String
+  mode        ExtractedDatasetMode @default(INFERRED)
+  columns     Json?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  rule        Rule                 @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  rows        ExtractedDataRow[]
+
+  @@unique([workspaceId, ruleId, datasetKey])
+  @@index([workspaceId, createdAt])
+}
+
+model ExtractedDataRow {
+  id               String           @id @default(cuid())
+  datasetId        String
+  workspaceId      String
+  ruleId           String
+  processingRunId  String
+  emailProfileId   String
+  emailMessageId   String
+  emailAttachmentId String?
+  documentId       String?
+  dedupeKey        String           @unique
+  rowIndex         Int              @default(0)
+  extractedAt      DateTime         @default(now())
+  sourceFilename   String
+  emailSubject     String?
+  senderAddress    String
+  fields           Json
+  evidence         Json?
+  confidence       Float?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  dataset          ExtractedDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  workspace        Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  rule             Rule             @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  processingRun    ProcessingRun    @relation(fields: [processingRunId], references: [id], onDelete: Cascade)
+  emailProfile     EmailProfile     @relation(fields: [emailProfileId], references: [id], onDelete: Cascade)
+  emailMessage     EmailMessage     @relation(fields: [emailMessageId], references: [id], onDelete: Cascade)
+  emailAttachment  EmailAttachment? @relation(fields: [emailAttachmentId], references: [id], onDelete: SetNull)
+  document         Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, ruleId, extractedAt])
+  @@index([workspaceId, emailProfileId, extractedAt])
+  @@index([workspaceId, emailMessageId])
+}
+
+model ProposedAction {
+  id               String               @id @default(cuid())
+  workspaceId      String
+  processingRunId  String
+  actionType       ActionType
+  status           ProposedActionStatus @default(PROPOSED)
+  riskLevel        RiskLevel
+  requiresApproval Boolean              @default(true)
+  confidence       Float?
+  title            String?
+  reason           String?
+  targetRef        String?
+  executionMode    String?
+  payload          Json
+  evidence         Json?
+  executedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  processingRun    ProcessingRun        @relation(fields: [processingRunId], references: [id], onDelete: Cascade)
+  approvalRequests ApprovalRequest[]
+
+  @@index([workspaceId, processingRunId, status])
+}
+
+model ApprovalRequest {
+  id               String         @id @default(cuid())
+  workspaceId      String
+  processingRunId  String
+  proposedActionId String
+  requestedById    String
+  decidedById      String?
+  status           ApprovalStatus @default(PENDING)
+  rationale        String?
+  summary          Json?
+  adminNote        String?
+  decisionNote     String?
+  expiresAt        DateTime?
+  decidedAt        DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  workspace        Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  processingRun    ProcessingRun  @relation(fields: [processingRunId], references: [id], onDelete: Cascade)
+  proposedAction   ProposedAction @relation(fields: [proposedActionId], references: [id], onDelete: Cascade)
+  requestedBy      User           @relation("ApprovalRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy        User?          @relation("ApprovalDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId, status, createdAt])
+}
+
+model AuditEvent {
+  id          String    @id @default(cuid())
+  workspaceId String
+  actorType   ActorType
+  actorId     String?
+  entityType  String
+  entityId    String
+  eventType   String
+  message     String
+  payload     Json?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, entityType, entityId, createdAt])
+}
+
+model AIModelConfig {
+  id            String       @id @default(cuid())
+  workspaceId   String
+  purpose       ModelPurpose
+  provider      ProviderName @default(OPENROUTER)
+  primaryModel  String
+  fallbackModel String?
+  demoModel     String?
+  temperature   Float        @default(0.1)
+  maxTokens     Int          @default(1200)
+  timeoutMs     Int          @default(45000)
+  extraHeaders  Json?
+  isEnabled     Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  workspace     Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, purpose])
+  @@index([workspaceId])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model EmailOAuthState {
+  id             String        @id @default(cuid())
+  stateTokenHash String        @unique
+  userId         String
+  workspaceId    String
+  provider       EmailProvider
+  action         String
+  emailAddress   String?
+  displayName    String?
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace      Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, workspaceId, provider, action])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
