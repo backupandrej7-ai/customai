@@ -14,20 +14,20 @@ Supreme AI is a demo SaaS platform for multi-inbox email automation with natural
 ## Quick start
 
 1. Install dependencies:
-   `npm install`
+  `npm install`
 2. Copy `.env.example` to `.env`
 3. Make sure PostgreSQL is running on `localhost:5432`
 4. Make sure Redis is running on `127.0.0.1:6379`
 5. Generate Prisma client:
-   `npm run prisma:generate`
+  `npm run prisma:generate`
 6. Run migrations:
-   `npm run prisma:migrate`
+  `npm run prisma:migrate`
 7. Seed demo data:
-   `npm run db:seed`
+  `npm run db:seed`
 8. Start the app:
-   `npm run dev`
+  `npm run dev`
 9. Start the worker in another terminal:
-   `npm run worker`
+  `npm run worker`
 
 ## Demo login
 
@@ -64,3 +64,4 @@ Supreme AI is a demo SaaS platform for multi-inbox email automation with natural
 - `docs/phase-4.md`
 - `docs/example-rules.md`
 - `docs/test-scenarios.md`
+

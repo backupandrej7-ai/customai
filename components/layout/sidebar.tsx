@@ -30,23 +30,15 @@ export const navigation = [
 export function Sidebar({ pathname }: { pathname: string }) {
   return (
     <aside className="sticky top-5 hidden h-[calc(100vh-2.5rem)] w-[268px] shrink-0 rounded-[28px] border border-slate-200/85 bg-white/84 p-5 shadow-[0_28px_68px_-40px_rgba(15,23,42,0.28)] ring-1 ring-inset ring-white/75 backdrop-blur lg:flex lg:flex-col dark:border-white/10 dark:bg-slate-950/78 dark:ring-white/5 dark:shadow-[0_28px_72px_-38px_rgba(0,0,0,0.74)]">
-      <div className="space-y-4 border-b border-slate-200/80 pb-6 dark:border-white/10">
+      <div className="border-b border-slate-200/80 pb-5 dark:border-white/10">
         <Link href="/" className="inline-flex items-center rounded-[18px] px-2 py-1">
           <span className="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
             Supreme Mobility
           </span>
         </Link>
-        <div className="rounded-[22px] border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-white/5">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.26em] text-slate-500 dark:text-slate-400">
-            Supreme AI
-          </p>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
-            Internal operations workspace for controlled rules, email processing, and secure review.
-          </p>
-        </div>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1.5 py-6">
+      <nav className="flex flex-1 flex-col gap-1.5 py-5">
         {navigation.map((item) => {
           const active = pathname === item.href;
           const Icon = item.icon;
@@ -78,11 +70,7 @@ export function Sidebar({ pathname }: { pathname: string }) {
         })}
       </nav>
 
-      <div className="rounded-[20px] border border-slate-200/80 bg-slate-50/80 p-4 text-sm leading-6 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-        Controlled access only. Workspace activity should remain aligned with confidentiality and continuity policies.
-      </div>
-
-      <form action="/api/auth/logout" method="post" className="pt-4">
+      <form action="/api/auth/logout" method="post" className="pt-2">
         <Button type="submit" variant="secondary" className="w-full justify-center">
           Logout
         </Button>
