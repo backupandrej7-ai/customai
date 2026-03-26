@@ -40,12 +40,13 @@ function extractActionSummary(run: ProcessingRunListItem) {
     .join(" | ");
 }
 
-function truncate(value: string, length = 88) {
-  if (value.length <= length) {
-    return value;
+function truncate(value: string | undefined | null, length = 88) {
+  const text = value == null ? "" : String(value);
+  if (text.length <= length) {
+    return text;
   }
 
-  return `${value.slice(0, length - 3)}...`;
+  return `${text.slice(0, length - 3)}...`;
 }
 
 export function EmailDataTable({
@@ -117,61 +118,84 @@ export function EmailDataTable({
         ) : (
           <div className="overflow-hidden rounded-[22px] border border-slate-200/85 dark:border-aqua/15 dark:bg-void/60">
             <div className="overflow-x-auto">
-              <table className="min-w-full table-fixed text-left">
+              <table className="w-full min-w-[920px] table-fixed border-collapse text-left">
                 <thead className="border-b border-slate-200/85 bg-slate-50/85 dark:border-aqua/15 dark:bg-panel">
-                  <tr className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-frost/65">
-                    <th className="w-[20%] px-5 py-3.5 font-medium">Subject</th>
-                    <th className="w-[16%] px-5 py-3.5 font-medium">Account</th>
-                    <th className="w-[16%] px-5 py-3.5 font-medium">Sender</th>
-                    <th className="w-[16%] px-5 py-3.5 font-medium">Matched Rule</th>
-                    <th className="w-[16%] px-5 py-3.5 font-medium">Extracted Data</th>
-                    <th className="w-[12%] px-5 py-3.5 font-medium">Actions</th>
-                    <th className="w-[8%] px-5 py-3.5 font-medium">Date</th>
+                  <tr className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-600 dark:text-frost/60">
+                    <th className="w-[22%] px-4 py-3 font-medium">Subject</th>
+                    <th className="w-[14%] px-4 py-3 font-medium">Account</th>
+                    <th className="w-[14%] px-4 py-3 font-medium">Sender</th>
+                    <th className="w-[12%] px-4 py-3 font-medium">Matched Rule</th>
+                    <th className="w-[20%] px-4 py-3 font-medium">Extracted Data</th>
+                    <th className="w-[10%] px-4 py-3 font-medium">Actions</th>
+                    <th className="w-[8%] px-4 py-3 font-medium">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/80 bg-white/75 dark:divide-aqua/10 dark:bg-void/40">
-                  {filteredRuns.map((run) => (
-                    <tr
-                      key={run.id}
-                      className="align-top transition-colors hover:bg-slate-50/85 dark:hover:bg-panel"
-                    >
-                      <td className="px-5 py-4 text-sm text-slate-950 dark:text-frost/95">
-                        <p className="font-semibold text-slate-950 dark:text-frost">
-                          {run.emailMessage?.subject ?? "Untitled email"}
-                        </p>
-                        <div className="mt-2">
-                          <span
-                            className={cn(
-                              "inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]",
-                              "border-slate-200/80 bg-slate-100 text-slate-700 dark:border-aqua/40 dark:bg-aqua/15 dark:text-frost"
-                            )}
-                          >
-                            {formatStatus(run.status)}
+                <tbody className="divide-y divide-slate-200/70 bg-white/75 dark:divide-aqua/10 dark:bg-void/30">
+                  {filteredRuns.map((run) => {
+                    const subject = run.emailMessage?.subject ?? "Untitled email";
+                    const account = run.profileEmail ?? "Unknown account";
+                    const sender = run.emailMessage?.fromAddress ?? "Unknown sender";
+                    const matched = extractMatchedRule(run);
+                    const factSummary = extractFactSummary(run);
+                    const factDisplay = truncate(factSummary, 140);
+                    const actionDisplay = truncate(extractActionSummary(run), 64);
+
+                    return (
+                      <tr
+                        key={run.id}
+                        className="align-middle transition-colors hover:bg-slate-50/90 dark:hover:bg-panel"
+                      >
+                        <td className="px-4 py-3 align-middle">
+                          <div className="flex min-w-0 flex-row items-center gap-2.5">
+                            <p
+                              className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-950 dark:text-frost"
+                              title={subject}
+                            >
+                              {subject}
+                            </p>
+                            <span
+                              className={cn(
+                                "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em]",
+                                "border-slate-200/80 bg-slate-100 text-slate-700 dark:border-aqua/40 dark:bg-aqua/15 dark:text-frost"
+                              )}
+                            >
+                              {formatStatus(run.status)}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 align-middle" title={account}>
+                          <span className="block truncate text-sm text-slate-700 [font-family:ui-monospace,SFMono-Regular,Consolas,monospace] dark:text-frost/85">
+                            {account}
                           </span>
-                        </div>
-                      </td>
-                      <td className="break-words px-5 py-4 text-sm text-slate-700 dark:text-frost/85">
-                        <span className="font-medium [font-family:ui-monospace,SFMono-Regular,Consolas,monospace]">
-                          {run.profileEmail ?? "Unknown account"}
-                        </span>
-                      </td>
-                      <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-frost/85">
-                        {run.emailMessage?.fromAddress ?? "Unknown sender"}
-                      </td>
-                      <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-frost/85">
-                        {extractMatchedRule(run)}
-                      </td>
-                      <td className="break-words px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-frost/75">
-                        {truncate(extractFactSummary(run))}
-                      </td>
-                      <td className="break-words px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-frost/75">
-                        {truncate(extractActionSummary(run), 72)}
-                      </td>
-                      <td className="px-5 py-4 text-sm tabular-nums text-slate-500 dark:text-frost/55">
-                        {formatTimestamp(run.createdAt)}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-4 py-3 align-middle" title={sender}>
+                          <span className="block truncate text-sm text-slate-600 dark:text-frost/85">
+                            {sender}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 align-middle" title={matched}>
+                          <span className="block truncate text-sm text-slate-600 dark:text-frost/85">
+                            {matched}
+                          </span>
+                        </td>
+                        <td
+                          className="px-4 py-3 align-middle text-sm leading-snug text-slate-600 dark:text-frost/80"
+                          title={factSummary ?? undefined}
+                        >
+                          <p className="line-clamp-2 break-normal">{factDisplay || "—"}</p>
+                        </td>
+                        <td
+                          className="px-4 py-3 align-middle text-sm text-slate-600 dark:text-frost/80"
+                          title={actionDisplay}
+                        >
+                          <p className="line-clamp-2 break-normal">{actionDisplay}</p>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-middle text-sm tabular-nums text-slate-500 dark:text-frost/55">
+                          {formatTimestamp(run.createdAt)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

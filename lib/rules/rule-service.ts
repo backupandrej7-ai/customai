@@ -15,7 +15,8 @@ import { processEmailMessageJob } from "@/lib/processing/email-processing-job";
 import {
   createRuleWithParsedRule,
   getRuleById,
-  listWorkspaceRules
+  listWorkspaceRules,
+  deleteRuleById
 } from "@/lib/rules/rule-repository";
 import { getEffectiveRuleMode } from "@/lib/rules/rule-mode";
 import { StructuredRule } from "@/lib/rules/schema";
@@ -327,4 +328,9 @@ export async function simulateRule(ruleId: string, input: SimulateRuleInput) {
     intent: understanding.intent,
     facts: understanding.facts
   };
+}
+
+export async function deleteRule(ruleId: string, workspaceId: string) {
+  const result = await deleteRuleById(ruleId, workspaceId);
+  return result;
 }

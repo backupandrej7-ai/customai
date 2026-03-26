@@ -44,6 +44,11 @@ export const createRuleSchema = z.object({
   priority: z.number().int().min(1).max(1000).default(100)
 });
 
+export const deleteRuleSchema = z.object({
+  workspaceId: z.string().min(1),
+  ruleId: z.string().min(1)
+});
+
 export const updateRuleSchema = createRuleSchema.partial().extend({
   status: z.enum(["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"]).optional()
 });
