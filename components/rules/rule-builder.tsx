@@ -351,30 +351,16 @@ export function RuleBuilder({
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <Card className="overflow-hidden">
         <CardHeader className="gap-5 border-b border-slate-200/80 bg-slate-50/55 dark:border-white/10 dark:bg-white/5">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-            <div className="space-y-3">
-              <div className="text-[0.72rem] font-semibold uppercase tracking-[0.26em] text-slate-500 dark:text-slate-400">
-                {editorMode === "creating" ? "New rule" : editorMode === "editing" ? "Rule editor" : "Rules workspace"}
-              </div>
-              <div>
-                <CardTitle className="text-[1.8rem]">Operational rule workspace</CardTitle>
-                <CardDescription>
-                  Add a rule from the Rules tab, choose the connected account first, then write the instruction you want
-                  saved against that inbox.
-                </CardDescription>
-              </div>
+          <div className="space-y-3">
+            <div className="text-[0.72rem] font-semibold uppercase tracking-[0.26em] text-slate-500 dark:text-slate-400">
+              {editorMode === "creating" ? "New rule" : editorMode === "editing" ? "Rule editor" : "Rules workspace"}
             </div>
-
-            <div className="min-w-[240px] rounded-[20px] border border-slate-200/85 bg-white/80 p-4 dark:border-aqua/20 dark:bg-panel/90">
-              <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">
-                Selected inbox
-              </p>
-              <p className="mt-2 break-all text-sm font-semibold text-slate-950 dark:text-zinc-50">
-                {selectedProfile?.emailAddress ?? "Choose an account"}
-              </p>
-              <p className="mt-2 text-xs leading-6 text-slate-500 dark:text-slate-400">
-                {emailProfiles.length} connected email address{emailProfiles.length === 1 ? "" : "es"} available.
-              </p>
+            <div>
+              <CardTitle className="text-[1.8rem]">Operational rule workspace</CardTitle>
+              <CardDescription>
+                Add a rule from the Rules tab, choose the connected account first, then write the instruction you want
+                saved against that inbox.
+              </CardDescription>
             </div>
           </div>
         </CardHeader>

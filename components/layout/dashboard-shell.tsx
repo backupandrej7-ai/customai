@@ -20,8 +20,8 @@ export function DashboardShell({
   actions?: ReactNode;
 }) {
   return (
-    <main className="min-h-screen px-4 py-5 sm:px-6 lg:px-8">
-      <div className="mx-auto grid max-w-[1360px] gap-6 lg:grid-cols-[268px_minmax(0,1fr)]">
+    <main className="min-h-screen py-5 pl-3 pr-4 sm:pl-4 sm:pr-6 lg:pl-4 lg:pr-8">
+      <div className="grid w-full gap-6 lg:grid-cols-[268px_minmax(0,1fr)] lg:gap-8">
         <Sidebar pathname={pathname} />
         <div className="min-w-0 space-y-6">
           <nav className="flex items-center gap-2 overflow-x-auto rounded-xl border border-slate-200/80 bg-white/90 p-1.5 shadow-sm lg:hidden dark:border-aqua/25 dark:bg-panel">
