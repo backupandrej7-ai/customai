@@ -229,17 +229,17 @@ export function WorkspaceChatAssistant() {
 
       {open ? (
         <div
-          className="fixed inset-0 z-50 bg-[radial-gradient(circle_at_top_right,rgba(15,23,42,0.18),transparent_30%),linear-gradient(180deg,rgba(15,23,42,0.28),rgba(15,23,42,0.46))] backdrop-blur-[6px]"
+          className="fixed inset-0 z-50 bg-[radial-gradient(circle_at_top_right,rgba(118,171,174,0.16),transparent_32%),linear-gradient(180deg,rgba(34,40,49,0.5),rgba(49,54,63,0.42))] backdrop-blur-[6px]"
           onClick={() => setOpen(false)}
         >
           <Card
-            className="absolute inset-3 flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-slate-200/90 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.96))] shadow-[0_36px_100px_-42px_rgba(15,23,42,0.52)] sm:inset-4 lg:bottom-6 lg:right-6 lg:left-auto lg:top-6 lg:w-[min(620px,calc(100vw-3rem))] dark:border-white/10 dark:bg-[linear-gradient(180deg,rgba(15,23,42,0.98),rgba(2,6,23,0.96))]"
+            className="absolute inset-3 flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-slate-200/90 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.96))] shadow-[0_36px_100px_-42px_rgba(15,23,42,0.52)] sm:inset-4 lg:bottom-6 lg:right-6 lg:left-auto lg:top-6 lg:w-[min(620px,calc(100vw-3rem))] dark:border-aqua/25 dark:bg-[linear-gradient(180deg,rgba(49,54,63,0.98),rgba(34,40,49,0.98))]"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Supreme AI Assistant"
           >
-            <div className="border-b border-slate-200/85 bg-[linear-gradient(135deg,rgba(22,32,51,0.98),rgba(30,41,59,0.94))] px-5 py-5 text-white dark:border-white/10">
+            <div className="border-b border-slate-200/85 bg-[linear-gradient(135deg,rgba(22,32,51,0.98),rgba(30,41,59,0.94))] px-5 py-5 text-white dark:border-aqua/25 dark:bg-[linear-gradient(135deg,rgba(49,54,63,0.98),rgba(34,40,49,0.98))]">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-sm font-semibold tracking-[0.08em] text-white/88">
@@ -297,15 +297,15 @@ export function WorkspaceChatAssistant() {
             <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto]">
               <div
                 ref={viewportRef}
-                className="min-h-0 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,rgba(248,250,252,0.86),rgba(255,255,255,0.98))] px-4 py-4 sm:px-5 sm:py-5 dark:bg-[linear-gradient(180deg,rgba(15,23,42,0.72),rgba(2,6,23,0.92))]"
+                className="min-h-0 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,rgba(248,250,252,0.86),rgba(255,255,255,0.98))] px-4 py-4 sm:px-5 sm:py-5 dark:bg-[linear-gradient(180deg,rgba(49,54,63,0.35),rgba(34,40,49,0.92))]"
               >
                 {messages.length === 0 ? (
-                  <div className="mx-auto max-w-3xl rounded-[24px] border border-slate-200/90 bg-white/92 p-5 shadow-[0_20px_45px_-36px_rgba(15,23,42,0.36)] dark:border-white/10 dark:bg-white/5">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <div className="mx-auto max-w-3xl rounded-[24px] border border-slate-200/90 bg-white/92 p-5 shadow-[0_20px_45px_-36px_rgba(15,23,42,0.36)] dark:border-aqua/20 dark:bg-panel/70">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-frost">
                       <MessageSquareText className="h-4 w-4" />
                       Ask the workspace assistant
                     </div>
-                    <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                    <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-frost/70">
                       Try questions like "Show rules for backupandrej7@gmail.com", "Which accounts are connected?" or
                       "What actions did the AI take recently?"
                     </p>
@@ -320,8 +320,8 @@ export function WorkspaceChatAssistant() {
                         className={cn(
                           "max-w-[92%] rounded-[24px] px-4 py-3.5 text-[0.95rem] leading-7 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.42)] sm:max-w-[85%]",
                           message.role === "user"
-                            ? "bg-[#162033] text-white dark:bg-slate-100 dark:text-slate-950"
-                            : "border border-slate-200/85 bg-white/96 text-slate-700 dark:border-white/10 dark:bg-white/6 dark:text-slate-100"
+                            ? "bg-[#162033] text-white dark:bg-aqua dark:text-void dark:shadow-[0_8px_24px_-8px_rgba(118,171,174,0.4)]"
+                            : "border border-slate-200/85 bg-white/96 text-slate-700 dark:border-aqua/20 dark:bg-panel/80 dark:text-frost/95"
                         )}
                       >
                         <div className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.24em] opacity-70">
@@ -335,7 +335,7 @@ export function WorkspaceChatAssistant() {
 
                 {loading ? (
                   <div className="flex justify-start">
-                    <div className="inline-flex max-w-[85%] items-center gap-2 rounded-[24px] border border-slate-200/85 bg-white/96 px-4 py-3.5 text-sm text-slate-600 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.38)] dark:border-white/10 dark:bg-white/6 dark:text-slate-300">
+                    <div className="inline-flex max-w-[85%] items-center gap-2 rounded-[24px] border border-slate-200/85 bg-white/96 px-4 py-3.5 text-sm text-slate-600 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.38)] dark:border-aqua/20 dark:bg-panel/80 dark:text-frost/75">
                       <LoaderCircle className="h-4 w-4 animate-spin" />
                       Thinking through your workspace data...
                     </div>
@@ -343,7 +343,7 @@ export function WorkspaceChatAssistant() {
                 ) : null}
               </div>
 
-              <div className="border-t border-slate-200/85 bg-white/92 px-4 py-4 dark:border-white/10 dark:bg-slate-950/92 sm:px-5">
+              <div className="border-t border-slate-200/85 bg-white/92 px-4 py-4 dark:border-aqua/20 dark:bg-panel sm:px-5">
                 <form
                   className="space-y-3"
                   onSubmit={(event) => {

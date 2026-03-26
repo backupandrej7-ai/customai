@@ -87,7 +87,7 @@ export function EmailDataTable({
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="gap-4 border-b border-slate-200/80 bg-slate-50/55 dark:border-white/10 dark:bg-white/5">
+      <CardHeader className="gap-4 border-b border-slate-200/80 bg-slate-50/55 dark:border-aqua/20 dark:bg-void/50">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <CardTitle>{title}</CardTitle>
@@ -95,7 +95,7 @@ export function EmailDataTable({
           </div>
           {showSearch ? (
             <div className="relative max-w-sm lg:w-full">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-aqua/50" />
               <Input
                 className="pl-10"
                 value={query}
@@ -115,11 +115,11 @@ export function EmailDataTable({
             icon={FileText}
           />
         ) : (
-          <div className="overflow-hidden rounded-[22px] border border-slate-200/85 dark:border-white/10">
+          <div className="overflow-hidden rounded-[22px] border border-slate-200/85 dark:border-aqua/15 dark:bg-void/60">
             <div className="overflow-x-auto">
               <table className="min-w-full table-fixed text-left">
-                <thead className="border-b border-slate-200/85 bg-slate-50/85 dark:border-white/10 dark:bg-white/5">
-                  <tr className="text-[11px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+                <thead className="border-b border-slate-200/85 bg-slate-50/85 dark:border-aqua/15 dark:bg-panel">
+                  <tr className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-frost/65">
                     <th className="w-[20%] px-5 py-3.5 font-medium">Subject</th>
                     <th className="w-[16%] px-5 py-3.5 font-medium">Account</th>
                     <th className="w-[16%] px-5 py-3.5 font-medium">Sender</th>
@@ -129,40 +129,45 @@ export function EmailDataTable({
                     <th className="w-[8%] px-5 py-3.5 font-medium">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/80 bg-white/75 dark:divide-white/10 dark:bg-transparent">
+                <tbody className="divide-y divide-slate-200/80 bg-white/75 dark:divide-aqua/10 dark:bg-void/40">
                   {filteredRuns.map((run) => (
-                    <tr key={run.id} className="align-top transition hover:bg-slate-50/85 dark:hover:bg-white/5">
-                      <td className="px-5 py-4 text-sm text-slate-950 dark:text-slate-100">
-                        <p className="font-semibold">{run.emailMessage?.subject ?? "Untitled email"}</p>
+                    <tr
+                      key={run.id}
+                      className="align-top transition-colors hover:bg-slate-50/85 dark:hover:bg-panel"
+                    >
+                      <td className="px-5 py-4 text-sm text-slate-950 dark:text-frost/95">
+                        <p className="font-semibold text-slate-950 dark:text-frost">
+                          {run.emailMessage?.subject ?? "Untitled email"}
+                        </p>
                         <div className="mt-2">
                           <span
                             className={cn(
-                              "inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em]",
-                              "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                              "inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]",
+                              "border-slate-200/80 bg-slate-100 text-slate-700 dark:border-aqua/40 dark:bg-aqua/15 dark:text-frost"
                             )}
                           >
                             {formatStatus(run.status)}
                           </span>
                         </div>
                       </td>
-                      <td className="break-words px-5 py-4 text-sm text-slate-700 dark:text-slate-300">
+                      <td className="break-words px-5 py-4 text-sm text-slate-700 dark:text-frost/85">
                         <span className="font-medium [font-family:ui-monospace,SFMono-Regular,Consolas,monospace]">
                           {run.profileEmail ?? "Unknown account"}
                         </span>
                       </td>
-                      <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
+                      <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-frost/85">
                         {run.emailMessage?.fromAddress ?? "Unknown sender"}
                       </td>
-                      <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
+                      <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-frost/85">
                         {extractMatchedRule(run)}
                       </td>
-                      <td className="break-words px-5 py-4 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                      <td className="break-words px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-frost/75">
                         {truncate(extractFactSummary(run))}
                       </td>
-                      <td className="break-words px-5 py-4 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                      <td className="break-words px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-frost/75">
                         {truncate(extractActionSummary(run), 72)}
                       </td>
-                      <td className="px-5 py-4 text-sm text-slate-500 dark:text-slate-400">
+                      <td className="px-5 py-4 text-sm tabular-nums text-slate-500 dark:text-frost/55">
                         {formatTimestamp(run.createdAt)}
                       </td>
                     </tr>

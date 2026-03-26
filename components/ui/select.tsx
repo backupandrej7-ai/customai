@@ -9,7 +9,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
         <select
           ref={ref}
           className={cn(
-            "h-12 w-full appearance-none rounded-[18px] border border-slate-200/90 bg-white/95 px-4 pr-11 text-sm text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/12 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-white/10 dark:bg-slate-950/85 dark:text-slate-100 dark:hover:border-white/15 dark:focus-visible:ring-white/18 dark:focus-visible:ring-offset-slate-950",
+            "h-12 w-full appearance-none rounded-[18px] border border-slate-200/90 bg-white/95 px-4 pr-11 text-sm text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/12 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-aqua/25 dark:bg-void/90 dark:text-frost dark:hover:border-aqua/40 dark:focus-visible:ring-aqua/40 dark:focus-visible:ring-offset-panel",
             className
           )}
           {...props}

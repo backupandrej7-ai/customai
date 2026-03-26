@@ -26,7 +26,7 @@ export default async function EmailDataPage() {
       actions={
         <a
           href="/api/extracted-data/export"
-          className="inline-flex h-11 items-center justify-center rounded-[18px] border border-slate-200/90 bg-white/95 px-4 text-sm font-medium text-slate-700 shadow-[0_10px_24px_-18px_rgba(15,23,42,0.34)] transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-950/85 dark:text-slate-100 dark:hover:border-white/20 dark:hover:bg-slate-900"
+          className="inline-flex h-11 items-center justify-center rounded-[18px] border border-slate-200/90 bg-white/95 px-4 text-sm font-medium text-slate-700 shadow-[0_10px_24px_-18px_rgba(15,23,42,0.34)] transition hover:border-slate-300 hover:bg-slate-50 dark:border-aqua/30 dark:bg-void/75 dark:text-frost/90 dark:hover:border-aqua/50 dark:hover:bg-panel/90"
         >
           Export CSV
         </a>

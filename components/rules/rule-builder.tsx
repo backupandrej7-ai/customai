@@ -365,11 +365,11 @@ export function RuleBuilder({
               </div>
             </div>
 
-            <div className="min-w-[240px] rounded-[20px] border border-slate-200/85 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/70">
+            <div className="min-w-[240px] rounded-[20px] border border-slate-200/85 bg-white/80 p-4 dark:border-aqua/20 dark:bg-panel/90">
               <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">
                 Selected inbox
               </p>
-              <p className="mt-2 break-all text-sm font-semibold text-slate-950 dark:text-slate-100">
+              <p className="mt-2 break-all text-sm font-semibold text-slate-950 dark:text-zinc-50">
                 {selectedProfile?.emailAddress ?? "Choose an account"}
               </p>
               <p className="mt-2 text-xs leading-6 text-slate-500 dark:text-slate-400">
@@ -394,11 +394,11 @@ export function RuleBuilder({
             />
           ) : isChoosingAccount ? (
             <div className="space-y-5">
-              <div className="rounded-[20px] border border-slate-200/85 bg-white/78 p-5 dark:border-white/10 dark:bg-slate-950/60">
+              <div className="rounded-[20px] border border-slate-200/85 bg-white/78 p-5 dark:border-aqua/20 dark:bg-panel/80">
                 <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">
                   Step 1
                 </p>
-                <h3 className="mt-2 text-xl font-semibold text-slate-950 dark:text-slate-100">Select account for the new rule</h3>
+                <h3 className="mt-2 text-xl font-semibold text-slate-950 dark:text-zinc-50">Select account for the new rule</h3>
                 <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
                   Pick the connected inbox first so the rule is saved against the right account from the start.
                 </p>
@@ -410,14 +410,14 @@ export function RuleBuilder({
                     key={profile.id}
                     type="button"
                     onClick={() => selectAccountForNewRule(profile.id)}
-                    className="rounded-[20px] border border-slate-200/85 bg-white/82 px-4 py-4 text-left transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-950/60 dark:hover:border-white/15 dark:hover:bg-slate-900"
+                    className="rounded-[20px] border border-slate-200/85 bg-white/82 px-4 py-4 text-left transition hover:border-slate-300 hover:bg-slate-50 dark:border-aqua/20 dark:bg-panel/80 dark:hover:border-aqua/40 dark:hover:bg-aqua/20"
                   >
                     <div className="flex items-center gap-3">
                       <span className="inline-flex h-10 w-10 items-center justify-center rounded-[16px] border border-slate-200/90 bg-slate-50 dark:border-white/10 dark:bg-white/5">
                         <Mail className="h-4 w-4 text-slate-500 dark:text-slate-300" />
                       </span>
                       <div className="min-w-0">
-                        <p className="break-all text-sm font-semibold text-slate-950 dark:text-slate-100">
+                        <p className="break-all text-sm font-semibold text-slate-950 dark:text-zinc-50">
                           {profile.emailAddress}
                         </p>
                         <p className="mt-1 text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
@@ -449,7 +449,7 @@ export function RuleBuilder({
                   </p>
                 </div>
 
-                <div className="rounded-[20px] border border-slate-200/85 bg-white/72 p-4 dark:border-white/10 dark:bg-slate-950/60">
+                <div className="rounded-[20px] border border-slate-200/85 bg-white/72 p-4 dark:border-aqua/20 dark:bg-panel/80">
                   <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">
                     Writing guidance
                   </p>
@@ -470,7 +470,7 @@ export function RuleBuilder({
                 />
               </div>
 
-              <div className="rounded-[20px] border border-slate-200/85 bg-white/78 p-4 dark:border-white/10 dark:bg-slate-950/60">
+              <div className="rounded-[20px] border border-slate-200/85 bg-white/78 p-4 dark:border-aqua/20 dark:bg-panel/80">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div>
                     <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">
@@ -496,7 +496,7 @@ export function RuleBuilder({
                 {policyPreview ? (
                   <div className="mt-4 space-y-4 text-sm">
                     <div className="rounded-[18px] border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-white/5">
-                      <p className="font-semibold text-slate-900 dark:text-slate-100">{policyPreview.summary}</p>
+                      <p className="font-semibold text-slate-900 dark:text-zinc-50">{policyPreview.summary}</p>
                       <p className="mt-2 text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
                         {policyPreview.validationStatus} / confidence {policyPreview.parsedConfidence.toFixed(2)}
                       </p>
@@ -621,8 +621,8 @@ export function RuleBuilder({
                   className={cn(
                     "w-full rounded-[20px] border px-4 py-4 text-left transition",
                     active
-                      ? "border-[#162033] bg-[#162033] text-white shadow-[0_18px_38px_-26px_rgba(22,32,51,0.6)] dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950"
-                      : "border-slate-200/85 bg-white/82 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-950/60 dark:hover:border-white/15 dark:hover:bg-slate-900"
+                      ? "border-[#162033] bg-[#162033] text-white shadow-[0_18px_38px_-26px_rgba(22,32,51,0.6)] dark:border-aqua dark:bg-aqua dark:text-void"
+                      : "border-slate-200/85 bg-white/82 hover:border-slate-300 hover:bg-slate-50 dark:border-aqua/20 dark:bg-panel/80 dark:hover:border-aqua/40 dark:hover:bg-aqua/20"
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -641,14 +641,14 @@ export function RuleBuilder({
                       className={cn(
                         "mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[16px] border",
                         active
-                          ? "border-white/15 bg-white/10 dark:border-slate-800 dark:bg-slate-950"
+                          ? "border-white/15 bg-white/10 dark:border-aqua/30 dark:bg-void"
                           : "border-slate-200/90 bg-slate-50 dark:border-white/10 dark:bg-white/5"
                       )}
                     >
                       <FileText
                         className={cn(
                           "h-4 w-4",
-                          active ? "text-white dark:text-slate-100" : "text-slate-500 dark:text-slate-300"
+                          active ? "text-white dark:text-zinc-50" : "text-slate-500 dark:text-slate-300"
                         )}
                       />
                     </span>

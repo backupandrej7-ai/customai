@@ -18,13 +18,13 @@ export default async function LoginPage() {
       <div className="grid w-full max-w-[1080px] gap-10 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center">
         <section className="space-y-6">
           <div className="space-y-3">
-            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-aqua/80">
               Supreme Mobility
             </p>
-            <h1 className="max-w-xl text-4xl font-semibold tracking-tight text-slate-950 dark:text-slate-100 sm:text-5xl">
+            <h1 className="max-w-xl text-4xl font-semibold tracking-tight text-slate-950 dark:text-frost sm:text-5xl">
               Secure operational control for Supreme AI
             </h1>
-            <p className="max-w-xl text-base leading-8 text-slate-600 dark:text-slate-400">
+            <p className="max-w-xl text-base leading-8 text-slate-600 dark:text-frost/70">
               Sign in to manage confidential workflows, mailbox rules, and extracted email data in a controlled
               internal workspace.
             </p>
@@ -38,7 +38,7 @@ export default async function LoginPage() {
             ].map((item) => (
               <div
                 key={item}
-                className="rounded-[20px] border border-slate-200/80 bg-white/72 px-4 py-4 text-sm font-medium text-slate-700 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.28)] dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-200"
+                className="rounded-[20px] border border-slate-200/80 bg-white/72 px-4 py-4 text-sm font-medium text-slate-700 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.28)] dark:border-aqua/25 dark:bg-panel/60 dark:text-frost/75"
               >
                 {item}
               </div>
@@ -48,10 +48,10 @@ export default async function LoginPage() {
 
         <div className="space-y-6">
           <div className="space-y-2 text-center lg:text-left">
-            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-slate-500 dark:text-aqua/80">
               Supreme AI
             </p>
-            <h2 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-slate-100">Welcome back</h2>
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-frost">Welcome back</h2>
           </div>
           <LoginForm />
         </div>

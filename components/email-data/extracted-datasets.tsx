@@ -17,7 +17,7 @@ function formatTimestamp(value: string) {
 }
 
 const exportLinkClassName =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[18px] border border-slate-200/90 bg-white/95 px-4 text-sm font-medium text-slate-700 shadow-[0_10px_24px_-18px_rgba(15,23,42,0.34)] transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-950/85 dark:text-slate-100 dark:hover:border-white/20 dark:hover:bg-slate-900";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[18px] border border-slate-200/90 bg-white/95 px-4 text-sm font-medium text-slate-700 shadow-[0_10px_24px_-18px_rgba(15,23,42,0.34)] transition hover:border-slate-300 hover:bg-slate-50 dark:border-aqua/30 dark:bg-void/75 dark:text-frost/90 dark:hover:border-aqua/50 dark:hover:bg-panel/90";
 
 export function ExtractedDatasets({
   datasets
@@ -82,7 +82,7 @@ export function ExtractedDatasets({
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="gap-4 border-b border-slate-200/80 bg-slate-50/55 dark:border-white/10 dark:bg-white/5">
+      <CardHeader className="gap-4 border-b border-slate-200/80 bg-slate-50/55 dark:border-aqua/20 dark:bg-void/50">
         <div>
           <CardTitle>Extracted document data</CardTitle>
           <CardDescription>
@@ -92,7 +92,7 @@ export function ExtractedDatasets({
 
         <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_220px_240px_auto] xl:items-center">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-aqua/50" />
             <Input
               className="pl-10"
               value={query}
@@ -134,12 +134,12 @@ export function ExtractedDatasets({
           filteredDatasets.map((dataset) => (
             <div
               key={dataset.id}
-              className="overflow-hidden rounded-[22px] border border-slate-200/85 bg-white/75 dark:border-white/10 dark:bg-transparent"
+              className="overflow-hidden rounded-[22px] border border-slate-200/85 bg-white/75 dark:border-aqua/15 dark:bg-void/60"
             >
-              <div className="flex flex-col gap-3 border-b border-slate-200/80 bg-slate-50/65 px-5 py-4 dark:border-white/10 dark:bg-white/5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-3 border-b border-slate-200/80 bg-slate-50/65 px-5 py-4 dark:border-aqua/15 dark:bg-panel lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <h3 className="text-base font-semibold text-slate-950 dark:text-slate-100">{dataset.title}</h3>
-                  <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">
+                  <h3 className="text-base font-semibold text-slate-950 dark:text-frost">{dataset.title}</h3>
+                  <p className="text-sm leading-6 text-slate-500 dark:text-frost/70">
                     {dataset.ruleName} / {dataset.rowCount} row{dataset.rowCount === 1 ? "" : "s"} /{" "}
                     {dataset.mode.toLowerCase().replaceAll("_", " ")}
                   </p>
@@ -155,8 +155,8 @@ export function ExtractedDatasets({
 
               <div className="overflow-x-auto">
                 <table className="min-w-full table-fixed text-left">
-                  <thead className="border-b border-slate-200/85 bg-slate-50/85 dark:border-white/10 dark:bg-white/5">
-                    <tr className="text-[11px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+                  <thead className="border-b border-slate-200/85 bg-slate-50/85 dark:border-aqua/15 dark:bg-panel">
+                    <tr className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-frost/65">
                       <th className="w-[10%] px-5 py-3.5 font-medium">Date</th>
                       <th className="w-[16%] px-5 py-3.5 font-medium">Account</th>
                       <th className="w-[16%] px-5 py-3.5 font-medium">Subject</th>
@@ -169,28 +169,28 @@ export function ExtractedDatasets({
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 bg-white/75 dark:divide-white/10 dark:bg-transparent">
+                  <tbody className="divide-y divide-slate-200/80 bg-white/75 dark:divide-aqua/10 dark:bg-void/40">
                     {dataset.rows.map((row) => (
-                      <tr key={row.id} className="align-top transition hover:bg-slate-50/85 dark:hover:bg-white/5">
-                        <td className="px-5 py-4 text-sm text-slate-500 dark:text-slate-400">
+                      <tr key={row.id} className="align-top transition-colors hover:bg-slate-50/85 dark:hover:bg-panel">
+                        <td className="px-5 py-4 text-sm tabular-nums text-slate-500 dark:text-frost/55">
                           {formatTimestamp(row.extractedAt)}
                         </td>
-                        <td className="break-words px-5 py-4 text-sm text-slate-700 dark:text-slate-300">
+                        <td className="break-words px-5 py-4 text-sm text-slate-700 dark:text-frost/85">
                           <span className="[font-family:ui-monospace,SFMono-Regular,Consolas,monospace]">
                             {row.profileEmail}
                           </span>
                         </td>
-                        <td className="break-words px-5 py-4 text-sm font-semibold text-slate-950 dark:text-slate-100">
+                        <td className="break-words px-5 py-4 text-sm font-semibold text-slate-950 dark:text-frost">
                           {row.emailSubject}
                         </td>
-                        <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
+                        <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-frost/85">
                           {row.senderAddress}
                         </td>
-                        <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
+                        <td className="break-words px-5 py-4 text-sm text-slate-600 dark:text-frost/85">
                           {row.sourceFilename}
                         </td>
                         {dataset.columns.map((column) => (
-                          <td key={column.key} className="break-words px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
+                          <td key={column.key} className="break-words px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-frost/75">
                             {String(row.values[column.key] ?? "")}
                           </td>
                         ))}

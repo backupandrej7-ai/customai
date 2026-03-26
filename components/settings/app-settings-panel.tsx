@@ -11,7 +11,7 @@ export function AppSettingsPanel({ adminEmail }: { adminEmail: string }) {
       <Card className="overflow-hidden">
         <CardHeader className="border-b border-slate-200/80 bg-slate-50/55 dark:border-white/10 dark:bg-white/5">
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[18px] border border-slate-200/80 bg-white text-slate-700 dark:border-white/10 dark:bg-slate-950 dark:text-slate-100">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[18px] border border-slate-200/80 bg-white text-slate-700 dark:border-aqua/25 dark:bg-void dark:text-frost">
               <MoonStar className="h-5 w-5" />
             </div>
             <div>
@@ -31,7 +31,7 @@ export function AppSettingsPanel({ adminEmail }: { adminEmail: string }) {
       <Card className="overflow-hidden">
         <CardHeader className="border-b border-slate-200/80 bg-slate-50/55 dark:border-white/10 dark:bg-white/5">
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[18px] border border-slate-200/80 bg-white text-slate-700 dark:border-white/10 dark:bg-slate-950 dark:text-slate-100">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[18px] border border-slate-200/80 bg-white text-slate-700 dark:border-aqua/25 dark:bg-void dark:text-frost">
               <User className="h-5 w-5" />
             </div>
             <div>
