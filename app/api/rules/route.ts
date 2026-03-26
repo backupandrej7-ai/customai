@@ -7,8 +7,9 @@ import {
   parseJsonBody,
   requireSession
 } from "@/lib/api/route-helpers";
-import { createRuleSchema } from "@/lib/api/contracts";
+import { createRuleSchema, deleteRuleSchema } from "@/lib/api/contracts";
 import { createRule, listRules } from "@/lib/rules/rule-service";
+import { deleteRule } from "@/lib/rules/rule-service";
 
 export async function GET(request: Request) {
   try {
@@ -35,6 +36,18 @@ export async function POST(request: Request) {
     await requireWorkspaceAccess(session, input.workspaceId, { minimumRole: "ADMIN" });
     const result = await createRule(input, session.userId);
     return jsonOk(result, { status: 201 });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = requireSession(await getCurrentSession());
+    const input = await parseJsonBody(request, deleteRuleSchema);
+    await requireWorkspaceAccess(session, input.workspaceId, { minimumRole: "ADMIN" });
+    const result = await deleteRule(input.ruleId, input.workspaceId);
+    return jsonOk(result);
   } catch (error) {
     return jsonError(error);
   }

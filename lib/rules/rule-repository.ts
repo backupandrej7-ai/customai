@@ -79,3 +79,18 @@ export async function getRuleById(ruleId: string, workspaceId: string) {
 
   return rule;
 }
+
+export async function deleteRuleById(ruleId: string, workspaceId: string) {
+  const result = await prisma.rule.deleteMany({
+    where: {
+      id: ruleId,
+      workspaceId
+    }
+  });
+
+  if (result.count === 0) {
+    throw new AppError("Rule not found.", 404);
+  }
+
+  return { deletedCount: result.count };
+}
