@@ -15,13 +15,22 @@ export function LoginForm() {
 
   async function handleSubmit() {
     setMessage(null);
+    const trimmedEmail = email.trim();
+    const hints: string[] = [];
+    if (!trimmedEmail) hints.push("Email is required.");
+    if (!password) hints.push("Password is required.");
+    if (hints.length) {
+      setMessage(hints.join(" "));
+      return;
+    }
+
     const response = await fetch("/api/auth/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        email,
+        email: trimmedEmail,
         password
       })
     });
