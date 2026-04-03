@@ -25,18 +25,14 @@ export async function getAISettings(workspaceId: string) {
     allowAutoSend: false,
     forceApprovalForAllActions: false
   };
-
-  if (routes.length === 0) {
-    return {
-      workspaceId,
-      routes: Object.values(defaultModelRoutes),
-      policy: aiPolicy
-    };
-  }
+  const storedRoutesByPurpose = new Map(routes.map((route) => [route.purpose, route]));
+  const resolvedRoutes = Object.values(defaultModelRoutes).map(
+    (defaultRoute) => storedRoutesByPurpose.get(defaultRoute.purpose) ?? defaultRoute
+  );
 
   return {
     workspaceId,
-    routes,
+    routes: resolvedRoutes,
     policy: aiPolicy
   };
 }

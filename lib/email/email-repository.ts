@@ -9,6 +9,41 @@ export async function listWorkspaceEmailProfiles(workspaceId: string) {
   });
 }
 
+export async function listProfilesForBackgroundSync(input: {
+  staleBefore: Date;
+}) {
+  return prisma.emailProfile.findMany({
+    where: {
+      provider: "GMAIL",
+      status: "ACTIVE",
+      OR: [
+        {
+          lastSyncedAt: null
+        },
+        {
+          lastSyncedAt: {
+            lt: input.staleBefore
+          }
+        }
+      ]
+    },
+    orderBy: [
+      {
+        lastSyncedAt: "asc"
+      },
+      {
+        createdAt: "asc"
+      }
+    ],
+    select: {
+      id: true,
+      workspaceId: true,
+      emailAddress: true,
+      lastSyncedAt: true
+    }
+  });
+}
+
 export async function createEmailProfileRecord(input: {
   workspaceId: string;
   createdById: string;
@@ -231,6 +266,35 @@ export async function getEmailMessageForProcessing(input: {
   }
 
   return email;
+}
+
+export async function getStoredEmailMessageForSync(input: {
+  emailProfileId: string;
+  externalId: string;
+}) {
+  return prisma.emailMessage.findUnique({
+    where: {
+      emailProfileId_externalId: {
+        emailProfileId: input.emailProfileId,
+        externalId: input.externalId
+      }
+    },
+    include: {
+      attachments: {
+        orderBy: [
+          {
+            filename: "asc"
+          },
+          {
+            externalId: "asc"
+          },
+          {
+            createdAt: "asc"
+          }
+        ]
+      }
+    }
+  });
 }
 
 export async function listEmailMessagesForProfile(input: {

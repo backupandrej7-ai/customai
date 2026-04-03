@@ -50,7 +50,7 @@ export const seedNaturalLanguageRules = [
   "If the customer asks for a quote, use the pricing spreadsheet and create a draft response."
 ];
 
-export const seedStructuredRules = [
+const legacySeedStructuredRules = [
   {
     name: "High-value invoice review",
     naturalLanguage: "Put all invoices above 300 euros into Finance/HighValue and mark for approval.",
@@ -461,6 +461,9 @@ export const seedStructuredRules = [
   ...rule,
   structuredRule: structuredRuleSchema.parse(rule.structuredRule)
 }));
+
+export const legacyFakeRuleNames = legacySeedStructuredRules.map((rule) => rule.name);
+export const seedStructuredRules: typeof legacySeedStructuredRules = [];
 
 export const seedDocuments = [
   {

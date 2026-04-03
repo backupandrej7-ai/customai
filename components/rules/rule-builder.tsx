@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FileText, Mail, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,6 +113,8 @@ export function RuleBuilder({
   const [isDeleting, setIsDeleting] = useState(false);
   const savingRef = useRef(false);
   const [isSavingRule, setIsSavingRule] = useState(false);
+  const [showAllRules, setShowAllRules] = useState(false);
+  const [rulesPage, setRulesPage] = useState(0);
 
   const selectedRule = useMemo(
     () => savedRules.find((rule) => rule.id === selectedRuleId) ?? null,
@@ -124,8 +126,21 @@ export function RuleBuilder({
   );
   const isEditorActive = editorMode !== "idle";
   const isChoosingAccount = editorMode === "creating" && !selectedEmailProfileId;
+  const expandedRulesPageSize = 6;
+  const expandedRulesPageCount = Math.max(1, Math.ceil(savedRules.length / expandedRulesPageSize));
+  const expandedVisibleRules = savedRules.slice(
+    rulesPage * expandedRulesPageSize,
+    (rulesPage + 1) * expandedRulesPageSize
+  );
+
+  useEffect(() => {
+    if (rulesPage > expandedRulesPageCount - 1) {
+      setRulesPage(expandedRulesPageCount - 1);
+    }
+  }, [expandedRulesPageCount, rulesPage]);
 
   function startAddingRule() {
+    setShowAllRules(false);
     setEditorMode("creating");
     setSelectedRuleId("");
     setSelectedEmailProfileId("");
@@ -136,6 +151,7 @@ export function RuleBuilder({
   }
 
   function selectRule(ruleId: string) {
+    setShowAllRules(false);
     setSelectedRuleId(ruleId);
     const rule = savedRules.find((entry) => entry.id === ruleId) ?? null;
     const linkedProfileId = rule?.linkedProfileIds?.[0] ?? "";
@@ -227,7 +243,7 @@ export function RuleBuilder({
       });
 
       const payload = (await response.json()) as
-        | { ok: true; data: { deletedCount: number } }
+        | { ok: true; data: { deletedCount: number; reprocessed?: { emailCount?: number } } }
         | { ok: false; error?: { message?: string } };
 
       if (!response.ok || !payload.ok) {
@@ -246,7 +262,13 @@ export function RuleBuilder({
       }
 
       setDeleteTarget(null);
-      setMessage(`Deleted "${deleteTarget.name}".`);
+      const reprocessedCount =
+        typeof payload.data?.reprocessed?.emailCount === "number" ? payload.data.reprocessed.emailCount : 0;
+      setMessage(
+        reprocessedCount > 0
+          ? `Deleted "${deleteTarget.name}" and refreshed ${reprocessedCount} recent email${reprocessedCount === 1 ? "" : "s"}.`
+          : `Deleted "${deleteTarget.name}".`
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : "Delete failed.";
       setMessage(message);
@@ -325,8 +347,9 @@ export function RuleBuilder({
         return;
       }
 
+      const trimmedNaturalLanguage = naturalLanguage.trim();
       const resolvedRuleMode = inferRuleMode({
-        naturalLanguage,
+        naturalLanguage: trimmedNaturalLanguage,
         parsedActions: policyPreview?.actions
       });
 
@@ -338,8 +361,8 @@ export function RuleBuilder({
         body: JSON.stringify({
           workspaceId,
           emailProfileId: selectedEmailProfileId,
-          name: deriveRuleName(naturalLanguage),
-          naturalLanguage: naturalLanguage.trim(),
+          name: deriveRuleName(trimmedNaturalLanguage),
+          naturalLanguage: trimmedNaturalLanguage,
           mode: resolvedRuleMode,
           priority: 100
         })
@@ -354,8 +377,8 @@ export function RuleBuilder({
       const savedRule = payload.data
         ? {
             id: String(payload.data.id),
-            name: String(payload.data.name ?? deriveRuleName(naturalLanguage)),
-            naturalLanguage: String(payload.data.naturalLanguage ?? naturalLanguage),
+            name: String(payload.data.name ?? deriveRuleName(trimmedNaturalLanguage)),
+            naturalLanguage: String(payload.data.naturalLanguage ?? trimmedNaturalLanguage),
             mode:
               typeof payload.data.mode === "string"
                 ? (payload.data.mode as RuleMode)
@@ -392,16 +415,18 @@ export function RuleBuilder({
           ...currentRules.filter((rule) => rule.id !== savedRule.id)
         ]);
         setSelectedRuleId(savedRule.id);
-        setEditorMode("editing");
+        loadRuleIntoEditor(savedRule);
       }
 
-      await previewUnderstanding();
       const reprocessedCount =
         typeof payload.data?.reprocessed?.emailCount === "number" ? payload.data.reprocessed.emailCount : 0;
+      const startedInBackground = payload.data?.reprocessed?.startedInBackground === true;
       setMessage(
         reprocessedCount > 0
-          ? `Rule saved and applied to ${reprocessedCount} recent email${reprocessedCount === 1 ? "" : "s"}.`
-          : "Rule saved and linked to the selected inbox."
+          ? startedInBackground
+            ? `Rule saved. It is active now, and background reprocessing started for ${reprocessedCount} recent email${reprocessedCount === 1 ? "" : "s"}.`
+            : `Rule saved and applied to ${reprocessedCount} recent email${reprocessedCount === 1 ? "" : "s"}.`
+          : "Rule saved and active for the selected inbox."
       );
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Save failed.";
@@ -428,17 +453,33 @@ export function RuleBuilder({
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <Card className="overflow-hidden xl:sticky xl:top-5 xl:flex xl:max-h-[calc(100vh-2.5rem)] xl:flex-col">
+    <div
+      className={cn(
+        "grid gap-6 xl:h-full xl:min-h-0 xl:overflow-hidden",
+        showAllRules ? "xl:grid-cols-1" : "xl:grid-cols-[minmax(0,1fr)_320px]"
+      )}
+    >
+      <Card
+        className={cn(
+          "overflow-hidden xl:min-h-0",
+          showAllRules ? "hidden" : "xl:flex xl:h-full xl:flex-col"
+        )}
+      >
         <CardHeader className="gap-5 border-b border-slate-200/80 bg-slate-50/55 dark:border-white/10 dark:bg-white/5">
-          <div className="space-y-3">
-            <div className="text-[0.72rem] font-semibold uppercase tracking-[0.26em] text-slate-500 dark:text-slate-400">
-              {editorMode === "creating" ? "New rule" : editorMode === "editing" ? "Rule editor" : "Rules workspace"}
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-3">
+              <div className="text-[0.72rem] font-semibold uppercase tracking-[0.26em] text-slate-500 dark:text-slate-400">
+                {editorMode === "creating" ? "New rule" : editorMode === "editing" ? "Rule editor" : "Rules workspace"}
+              </div>
             </div>
+            <Button variant="secondary" onClick={startAddingRule} className="shrink-0">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Rule
+            </Button>
           </div>
         </CardHeader>
 
-        <CardContent className="flex-1 space-y-6 overflow-y-auto pt-6 xl:min-h-0">
+        <CardContent className="flex-1 space-y-4 overflow-y-auto pt-5 xl:min-h-0">
           {!isEditorActive ? (
             <EmptyState
               title="Create a new rule or open an existing one"
@@ -452,40 +493,36 @@ export function RuleBuilder({
               }
             />
           ) : isChoosingAccount ? (
-            <div className="space-y-5">
-              <div className="rounded-[20px] border border-slate-200/85 bg-white/78 p-5 dark:border-aqua/20 dark:bg-panel/80">
+            <div className="space-y-4">
+              <div className="rounded-[20px] border border-slate-200/85 bg-white/78 p-4 dark:border-aqua/20 dark:bg-panel/80">
                 <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">
                   Step 1
                 </p>
                 <h3 className="mt-2 text-xl font-semibold text-slate-950 dark:text-zinc-50">Select account for the new rule</h3>
-                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
                   Pick the connected inbox first so the rule is saved against the right account from the start.
                 </p>
               </div>
 
-              <div className="grid gap-3 md:grid-cols-2">
-                {emailProfiles.map((profile) => (
-                  <button
-                    key={profile.id}
-                    type="button"
-                    onClick={() => selectAccountForNewRule(profile.id)}
-                    className="rounded-[20px] border border-slate-200/85 bg-white/82 px-4 py-4 text-left transition hover:border-slate-300 hover:bg-slate-50 dark:border-aqua/20 dark:bg-panel/80 dark:hover:border-aqua/40 dark:hover:bg-aqua/20"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-[16px] border border-slate-200/90 bg-slate-50 dark:border-white/10 dark:bg-white/5">
-                        <Mail className="h-4 w-4 text-slate-500 dark:text-slate-300" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="break-all text-sm font-semibold text-slate-950 dark:text-zinc-50">
-                          {profile.emailAddress}
-                        </p>
-                        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-                          Connected inbox
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                ))}
+              <div className="rounded-[20px] border border-slate-200/85 bg-white/82 p-4 dark:border-aqua/20 dark:bg-panel/80">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Connected inbox</label>
+                <Select
+                  value={selectedEmailProfileId}
+                  onChange={(event) => selectAccountForNewRule(event.target.value)}
+                  className="mt-3"
+                >
+                  <option value="" disabled>
+                    Select an inbox
+                  </option>
+                  {emailProfiles.map((profile) => (
+                    <option key={profile.id} value={profile.id}>
+                      {profile.emailAddress}
+                    </option>
+                  ))}
+                </Select>
+                <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                  The dropdown stays usable even when you connect many accounts, so nothing gets pushed out of view.
+                </p>
               </div>
             </div>
           ) : (
@@ -514,7 +551,7 @@ export function RuleBuilder({
                 <Textarea
                   value={naturalLanguage}
                   onChange={(event) => setNaturalLanguage(event.target.value)}
-                  className="min-h-[280px] max-h-[38vh] resize-none leading-7"
+                  className="min-h-[180px] max-h-[24vh] resize-none leading-6 xl:min-h-[160px]"
                   placeholder="Write the rule you want to apply to this connected email account."
                 />
               </div>
@@ -614,7 +651,7 @@ export function RuleBuilder({
                 )}
               </div>
 
-              <div className="flex flex-col gap-4 border-t border-slate-200/80 pt-5 dark:border-white/10 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex flex-col gap-3 border-t border-slate-200/80 pt-4 dark:border-white/10 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-h-[24px]">
                   {message ? (
                     <p
@@ -650,20 +687,31 @@ export function RuleBuilder({
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden xl:sticky xl:top-5 xl:flex xl:max-h-[calc(100vh-2.5rem)] xl:flex-col">
+      <Card
+        className={cn(
+          "overflow-hidden",
+          showAllRules ? "hidden" : "xl:flex xl:h-full xl:min-h-0 xl:flex-col"
+        )}
+      >
         <CardHeader className="gap-3 border-b border-slate-200/80 bg-slate-50/55 dark:border-white/10 dark:bg-white/5">
           <div className="flex items-center justify-between gap-3">
             <div className="text-[0.72rem] font-semibold uppercase tracking-[0.26em] text-slate-500 dark:text-slate-400">
               Saved rules
             </div>
-            <Button variant="secondary" onClick={startAddingRule} className="shrink-0">
-              <Plus className="mr-2 h-4 w-4" />
-              Add Rule
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRulesPage(0);
+                setShowAllRules(true);
+              }}
+              className="shrink-0"
+            >
+              Show all
             </Button>
           </div>
         </CardHeader>
 
-        <CardContent className="flex-1 space-y-3 overflow-y-auto pt-6 xl:min-h-0">
+        <CardContent className="flex-1 space-y-3 overflow-y-auto pt-5 xl:min-h-0">
           {savedRules.length > 0 ? (
             savedRules.map((rule) => {
               const active = selectedRuleId === rule.id;
@@ -749,6 +797,120 @@ export function RuleBuilder({
           )}
         </CardContent>
       </Card>
+
+      {showAllRules ? (
+        <Card className="overflow-hidden xl:flex xl:h-full xl:min-h-0 xl:flex-col">
+          <CardHeader className="gap-4 border-b border-slate-200/80 bg-slate-50/55 dark:border-white/10 dark:bg-white/5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <div className="text-[0.72rem] font-semibold uppercase tracking-[0.26em] text-slate-500 dark:text-slate-400">
+                  Show all rules
+                </div>
+                <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                  Desktop and TV view use pages instead of the narrow scrolling sidebar.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setRulesPage((current) => Math.max(0, current - 1))}
+                  disabled={rulesPage === 0}
+                >
+                  Previous
+                </Button>
+                <div className="min-w-[110px] text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                  Page {rulesPage + 1} / {expandedRulesPageCount}
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() =>
+                    setRulesPage((current) => Math.min(expandedRulesPageCount - 1, current + 1))
+                  }
+                  disabled={rulesPage >= expandedRulesPageCount - 1}
+                >
+                  Next
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => setShowAllRules(false)}>
+                  Back to editor
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="flex-1 overflow-hidden pt-5 xl:min-h-0">
+            {savedRules.length > 0 ? (
+              <div className="grid gap-4 md:grid-cols-2 xl:h-full xl:min-h-0 xl:grid-cols-3">
+                {expandedVisibleRules.map((rule) => {
+                  const active = selectedRuleId === rule.id;
+                  const linkedEmail = rule.linkedProfileEmails?.[0] ?? "Unassigned inbox";
+
+                  return (
+                    <div
+                      key={rule.id}
+                      onClick={() => selectRule(rule.id)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          selectRule(rule.id);
+                        }
+                      }}
+                      className={cn(
+                        "cursor-pointer rounded-[20px] border px-4 py-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua/35",
+                        active
+                          ? "border-[#162033] bg-[#162033] text-white shadow-[0_18px_38px_-26px_rgba(22,32,51,0.6)] dark:border-aqua dark:bg-aqua dark:text-void"
+                          : "border-slate-200/85 bg-white/82 hover:border-slate-300 hover:bg-slate-50 dark:border-aqua/20 dark:bg-panel/80 dark:hover:border-aqua/40 dark:hover:bg-aqua/20"
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="break-words text-[0.82rem] leading-5 font-semibold">{rule.name}</p>
+                          <p
+                            className={cn(
+                              "mt-1 text-[0.66rem] uppercase tracking-[0.22em]",
+                              active ? "text-slate-200 dark:text-slate-600" : "text-slate-500 dark:text-slate-400"
+                            )}
+                          >
+                            {linkedEmail}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete rule ${rule.name}`}
+                          disabled={isDeleting}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setDeleteTarget(rule);
+                          }}
+                          className="h-9 w-9 rounded-[16px] text-rose-300 hover:bg-rose-500/10 dark:text-rose-200 dark:hover:bg-rose-500/15"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+
+                      <p
+                        className={cn(
+                          "mt-3 text-[0.78rem] leading-5",
+                          active ? "text-slate-100 dark:text-slate-700" : "text-slate-600 dark:text-slate-300"
+                        )}
+                      >
+                        {previewRule(rule.naturalLanguage)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500 dark:text-slate-400">No saved rules yet.</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {deleteTarget ? (
         <div

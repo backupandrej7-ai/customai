@@ -31,62 +31,139 @@ import { asRecord } from "@/lib/utils/json";
 type CreateRuleInput = z.infer<typeof createRuleSchema>;
 type SimulateRuleInput = z.infer<typeof simulateRuleSchema>;
 
-async function reprocessRecentEmailsForRule(input: {
+type RuleReprocessingTarget = {
+  emailProfileId: string;
+  emailMessageId: string;
+};
+
+async function listRecentEmailTargetsForRule(input: {
   workspaceId: string;
   emailProfileIds: string[];
 }) {
   const uniqueProfileIds = uniqueStrings(input.emailProfileIds);
   if (uniqueProfileIds.length === 0) {
     return {
+      profileIds: uniqueProfileIds,
+      targets: [] as RuleReprocessingTarget[]
+    };
+  }
+
+  const emailGroups = await Promise.all(
+    uniqueProfileIds.map(async (emailProfileId) => ({
+      emailProfileId,
+      emails: await listEmailMessagesForProfile({
+        workspaceId: input.workspaceId,
+        emailProfileId,
+        limit: 25
+      })
+    }))
+  );
+
+  return {
+    profileIds: uniqueProfileIds,
+    targets: emailGroups.flatMap(({ emailProfileId, emails }) =>
+      emails.map((email) => ({
+        emailProfileId,
+        emailMessageId: email.id
+      }))
+    )
+  };
+}
+
+async function processRuleReprocessingTargets(input: {
+  workspaceId: string;
+  targets: RuleReprocessingTarget[];
+  redisAvailable: boolean;
+}) {
+  if (input.targets.length === 0) {
+    return;
+  }
+
+  await Promise.all(
+    input.targets.map((target) =>
+      updateEmailMessageProcessingState({
+        workspaceId: input.workspaceId,
+        emailMessageId: target.emailMessageId,
+        processingState: "QUEUED"
+      })
+    )
+  );
+
+  if (input.redisAvailable) {
+    await Promise.all(
+      input.targets.map((target) =>
+        enqueueEmailProcessingJob({
+          workspaceId: input.workspaceId,
+          emailProfileId: target.emailProfileId,
+          emailMessageId: target.emailMessageId,
+          mode: "LIVE",
+          dryRun: false,
+          triggeredBy: "USER"
+        })
+      )
+    );
+    return;
+  }
+
+  for (const target of input.targets) {
+    await processEmailMessageJob({
+      workspaceId: input.workspaceId,
+      emailProfileId: target.emailProfileId,
+      emailMessageId: target.emailMessageId,
+      mode: "LIVE",
+      dryRun: false,
+      triggeredBy: "USER"
+    });
+  }
+}
+
+async function reprocessRecentEmailsForRule(input: {
+  workspaceId: string;
+  emailProfileIds: string[];
+  waitForCompletion?: boolean;
+}) {
+  const { profileIds, targets } = await listRecentEmailTargetsForRule(input);
+  if (profileIds.length === 0) {
+    return {
       profileCount: 0,
-      emailCount: 0
+      emailCount: 0,
+      startedInBackground: false
     };
   }
 
   const redisAvailable = await isRedisAvailable();
-  let emailCount = 0;
+  const processingPromise = processRuleReprocessingTargets({
+    workspaceId: input.workspaceId,
+    targets,
+    redisAvailable
+  });
 
-  for (const emailProfileId of uniqueProfileIds) {
-    const emails = await listEmailMessagesForProfile({
-      workspaceId: input.workspaceId,
-      emailProfileId,
-      limit: 25
+  const startedInBackground = !redisAvailable && input.waitForCompletion !== true;
+
+  if (startedInBackground) {
+    void processingPromise.catch((error) => {
+      console.error("Detached rule reprocessing failed.", error);
     });
-
-    for (const email of emails) {
-      emailCount += 1;
-      await updateEmailMessageProcessingState({
-        workspaceId: input.workspaceId,
-        emailMessageId: email.id,
-        processingState: "QUEUED"
-      });
-
-      if (redisAvailable) {
-        await enqueueEmailProcessingJob({
-          workspaceId: input.workspaceId,
-          emailProfileId,
-          emailMessageId: email.id,
-          mode: "LIVE",
-          dryRun: false,
-          triggeredBy: "USER"
-        });
-      } else {
-        await processEmailMessageJob({
-          workspaceId: input.workspaceId,
-          emailProfileId,
-          emailMessageId: email.id,
-          mode: "LIVE",
-          dryRun: false,
-          triggeredBy: "USER"
-        });
-      }
-    }
+  } else {
+    await processingPromise;
   }
 
   return {
-    profileCount: uniqueProfileIds.length,
-    emailCount
+    profileCount: profileIds.length,
+    emailCount: targets.length,
+    startedInBackground
   };
+}
+
+function extractLinkedProfileIdsFromStoredRule(rule: Awaited<ReturnType<typeof getRuleById>>) {
+  const parsedRule = asRecord(rule.parsedRule?.parsedRule);
+  const trigger = asRecord(parsedRule.trigger);
+
+  if (!Array.isArray(trigger.emailProfileIds)) {
+    return [];
+  }
+
+  return uniqueStrings(trigger.emailProfileIds.map((value) => String(value)));
 }
 
 function extractRuleLabels(rule: Awaited<ReturnType<typeof listWorkspaceRules>>[number]) {
@@ -331,6 +408,17 @@ export async function simulateRule(ruleId: string, input: SimulateRuleInput) {
 }
 
 export async function deleteRule(ruleId: string, workspaceId: string) {
+  const storedRule = await getRuleById(ruleId, workspaceId);
+  const linkedProfileIds = extractLinkedProfileIdsFromStoredRule(storedRule);
   const result = await deleteRuleById(ruleId, workspaceId);
-  return result;
+  const reprocessed = await reprocessRecentEmailsForRule({
+    workspaceId,
+    emailProfileIds: linkedProfileIds,
+    waitForCompletion: true
+  });
+
+  return {
+    ...result,
+    reprocessed
+  };
 }

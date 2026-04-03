@@ -28,6 +28,11 @@ export interface EmailProcessingJobData {
   dryRun?: boolean;
 }
 
+export interface DocumentIngestionJobData {
+  documentId: string;
+  workspaceId: string;
+}
+
 const defaultJobOptions = {
   removeOnComplete: 100,
   removeOnFail: 500,
@@ -118,6 +123,12 @@ export async function enqueueEmailSyncJob(data: EmailSyncJobData) {
 
 export async function enqueueEmailProcessingJob(data: EmailProcessingJobData) {
   return getEmailProcessingQueue().add("process-email-message", data, {
+    ...defaultJobOptions
+  });
+}
+
+export async function enqueueDocumentIngestionJob(data: DocumentIngestionJobData) {
+  return getDocumentIngestionQueue().add("ingest-document", data, {
     ...defaultJobOptions
   });
 }

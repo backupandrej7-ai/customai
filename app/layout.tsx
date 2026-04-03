@@ -24,6 +24,46 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
+                  var stripInjectedHydrationAttrs = function(root) {
+                    if (!root || root.nodeType !== 1) {
+                      return;
+                    }
+
+                    if (root.hasAttribute("bis_skin_checked")) {
+                      root.removeAttribute("bis_skin_checked");
+                    }
+
+                    var nested = root.querySelectorAll ? root.querySelectorAll("[bis_skin_checked]") : [];
+                    for (var index = 0; index < nested.length; index += 1) {
+                      nested[index].removeAttribute("bis_skin_checked");
+                    }
+                  };
+
+                  stripInjectedHydrationAttrs(document.documentElement);
+
+                  var observer = new MutationObserver(function(mutations) {
+                    for (var mutationIndex = 0; mutationIndex < mutations.length; mutationIndex += 1) {
+                      var mutation = mutations[mutationIndex];
+
+                      if (mutation.type === "attributes" && mutation.target) {
+                        stripInjectedHydrationAttrs(mutation.target);
+                      }
+
+                      if (mutation.addedNodes) {
+                        for (var nodeIndex = 0; nodeIndex < mutation.addedNodes.length; nodeIndex += 1) {
+                          stripInjectedHydrationAttrs(mutation.addedNodes[nodeIndex]);
+                        }
+                      }
+                    }
+                  });
+
+                  observer.observe(document.documentElement, {
+                    subtree: true,
+                    childList: true,
+                    attributes: true,
+                    attributeFilter: ["bis_skin_checked"]
+                  });
+
                   var stored = localStorage.getItem("supreme-ai-theme") || "system";
                   var resolved = stored === "system"
                     ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")

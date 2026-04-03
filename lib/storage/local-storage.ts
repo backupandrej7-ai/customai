@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, readFile, writeFile } from "fs/promises";
 import { randomUUID } from "crypto";
 import path from "path";
 import { env } from "@/lib/env";
@@ -6,6 +6,10 @@ import { AppError } from "@/lib/errors";
 
 function resolvePath(...segments: string[]) {
   return path.resolve(process.cwd(), env.LOCAL_STORAGE_ROOT, ...segments);
+}
+
+function resolveStorageRoot() {
+  return resolvePath();
 }
 
 function sanitizePathSegment(segment: string) {
@@ -50,4 +54,11 @@ export async function writeWorkspaceFile(
   await mkdir(path.dirname(target.absolutePath), { recursive: true });
   await writeFile(target.absolutePath, buffer);
   return target;
+}
+
+export async function readWorkspaceFile(relativePath: string) {
+  const absoluteRoot = resolveStorageRoot();
+  const absolutePath = path.resolve(absoluteRoot, relativePath);
+  assertPathWithinDirectory(absoluteRoot, absolutePath);
+  return readFile(absolutePath);
 }

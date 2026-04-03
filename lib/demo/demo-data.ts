@@ -6,6 +6,15 @@ export const demoWorkspace = {
   name: "Supreme AI Demo Workspace"
 };
 
+export const hiddenRulesPageDemoRuleNames = new Set([
+  "High-value invoice review",
+  "Urgent contract expiry",
+  "VIP complaint escalation",
+  "Overdue spreadsheet summary",
+  "Battery shipping knowledge reply",
+  "Quote request draft"
+]);
+
 export const demoStructuredRules: StructuredRule[] = [
   structuredRuleSchema.parse({
     schemaVersion: "supreme-ai.rule.v1",

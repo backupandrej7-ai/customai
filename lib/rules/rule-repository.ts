@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { legacyFakeRuleNames } from "@/prisma/seed-data";
 import { StructuredRule } from "@/lib/rules/schema";
 import { sha256 } from "@/lib/utils/hash";
 
@@ -7,6 +8,9 @@ export async function listWorkspaceRules(workspaceId: string) {
   return prisma.rule.findMany({
     where: {
       workspaceId,
+      name: {
+        notIn: legacyFakeRuleNames
+      },
       status: {
         in: ["ACTIVE", "DRAFT", "PAUSED"]
       }
@@ -40,7 +44,7 @@ export async function createRuleWithParsedRule(input: {
       createdById: input.createdById,
       name: input.name,
       naturalLanguage: input.naturalLanguage,
-      status: "DRAFT",
+      status: "ACTIVE",
       mode: input.mode,
       priority: input.priority,
       riskLevel: input.riskLevel,
@@ -66,7 +70,10 @@ export async function getRuleById(ruleId: string, workspaceId: string) {
   const rule = await prisma.rule.findFirst({
     where: {
       id: ruleId,
-      workspaceId
+      workspaceId,
+      name: {
+        notIn: legacyFakeRuleNames
+      }
     },
     include: {
       parsedRule: true

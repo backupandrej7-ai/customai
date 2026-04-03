@@ -248,7 +248,7 @@ export function WorkspaceChatAssistant() {
                   <div className="min-w-0">
                     <h2 className="truncate text-sm font-semibold text-white dark:text-frost">Supreme AI Assistant</h2>
                     <p className="truncate text-[11px] leading-4 text-white/55 dark:text-frost/45">
-                      Answers use this workspace only — rules, inboxes, and email data.
+                      Answers use this workspace only - rules, inboxes, and email data.
                     </p>
                   </div>
                 </div>
@@ -369,7 +369,7 @@ export function WorkspaceChatAssistant() {
                         void submitQuestion(draft);
                       }
                     }}
-                    placeholder="Message…"
+                    placeholder="Message..."
                     rows={2}
                     className="min-h-[4.5rem] max-h-[min(12rem,35vh)] resize-y rounded-2xl py-2.5 text-sm leading-6"
                   />
@@ -378,7 +378,7 @@ export function WorkspaceChatAssistant() {
                       <kbd className="rounded border border-slate-300/80 bg-slate-100 px-1 py-px font-mono text-[10px] text-slate-600 dark:border-aqua/25 dark:bg-void/80 dark:text-frost/70">
                         Enter
                       </kbd>{" "}
-                      send ·{" "}
+                      send |{" "}
                       <kbd className="rounded border border-slate-300/80 bg-slate-100 px-1 py-px font-mono text-[10px] text-slate-600 dark:border-aqua/25 dark:bg-void/80 dark:text-frost/70">
                         Shift+Enter
                       </kbd>{" "}

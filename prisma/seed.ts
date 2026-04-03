@@ -399,18 +399,22 @@ async function main() {
           seeded: true
         }
       },
-      {
-        workspaceId: workspace.id,
-        actorType: "AI",
-        entityType: "Rule",
-        entityId: ruleRecords[0]?.id ?? "seed-rule-1",
-        eventType: "rule.parsed",
-        message: "Seeded structured rules were loaded into the workspace.",
-        payload: {
-          seeded: true,
-          count: ruleRecords.length
-        }
-      },
+      ...(ruleRecords.length > 0
+        ? [
+            {
+              workspaceId: workspace.id,
+              actorType: "AI" as const,
+              entityType: "Rule",
+              entityId: ruleRecords[0]!.id,
+              eventType: "rule.parsed",
+              message: "Seeded structured rules were loaded into the workspace.",
+              payload: {
+                seeded: true,
+                count: ruleRecords.length
+              }
+            }
+          ]
+        : []),
       {
         workspaceId: workspace.id,
         actorType: "SYSTEM",

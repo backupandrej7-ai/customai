@@ -2,7 +2,10 @@ import { Worker } from "bullmq";
 import IORedis from "ioredis";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/audit/audit-logger";
+import { processDocumentIngestionJob } from "@/lib/documents/document-ingestion-service";
+import { startBackgroundEmailSyncLoop } from "@/lib/email/background-sync-service";
 import {
+  DocumentIngestionJobData,
   EmailProcessingJobData,
   EmailSyncJobData
 } from "@/lib/queue/supreme-ai-queue";
@@ -42,16 +45,24 @@ new Worker<EmailProcessingJobData>(
   { connection: connection as any }
 );
 
-new Worker(
+new Worker<DocumentIngestionJobData>(
   "supreme-ai-document-ingestion",
   async (job) => {
     logger.info(
       { jobId: job.id, queue: "supreme-ai-document-ingestion", data: job.data },
-      "Document ingestion job received, but no producer is wired yet."
+      "Starting document ingestion job."
     );
-    return {
-      status: "ignored"
-    };
+    try {
+      return await processDocumentIngestionJob(job.data);
+    } catch (error) {
+      logger.error(
+        { err: error, jobId: job.id, queue: "supreme-ai-document-ingestion", data: job.data },
+        "Document ingestion job failed."
+      );
+      throw error;
+    }
   },
   { connection: connection as any }
 );
+
+startBackgroundEmailSyncLoop();

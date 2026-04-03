@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { createHash, randomBytes } from "crypto";
+import { cache } from "react";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -91,11 +92,11 @@ export async function getSessionFromToken(sessionToken?: string): Promise<Curren
   };
 }
 
-export async function getCurrentSession(): Promise<CurrentSession | null> {
+export const getCurrentSession = cache(async (): Promise<CurrentSession | null> => {
   const store = await cookies();
   const sessionToken = store.get(sessionCookieName)?.value;
   return getSessionFromToken(sessionToken);
-}
+});
 
 export async function authenticateUserWithPassword(input: {
   email: string;

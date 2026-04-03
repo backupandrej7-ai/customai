@@ -1,14 +1,19 @@
 import { z } from "zod";
 import { documentSearchSchema, uploadDocumentSchema } from "@/lib/api/contracts";
+import { processDocumentIngestionJob } from "@/lib/documents/document-ingestion-service";
 import {
   createDocumentRecord,
+  getDocumentById,
   listWorkspaceDocuments,
-  searchKnowledgeBase,
-  updateDocumentAnalysis
+  searchKnowledgeBase
 } from "@/lib/documents/document-repository";
 import { analyzeDocumentBuffer } from "@/lib/documents/document-intelligence-service";
 import { resolveSafeUploadExtension, validateUploadPolicy } from "@/lib/documents/file-policy";
 import { createWorkspaceStorageTarget, writeWorkspaceFile } from "@/lib/storage/local-storage";
+import {
+  enqueueDocumentIngestionJob,
+  isRedisAvailable
+} from "@/lib/queue/supreme-ai-queue";
 import { decodeBase64Content } from "@/lib/utils/attachments";
 import { sha256 } from "@/lib/utils/hash";
 import { AppError } from "@/lib/errors";
@@ -27,7 +32,11 @@ export async function registerDocumentUpload(input: UploadDocumentInput, actorUs
   const buffer = decodeBase64Content(input.contentBase64);
   const stored = buffer
     ? await writeWorkspaceFile(input.workspaceId, storageExtension, buffer)
-    : createWorkspaceStorageTarget(input.workspaceId, storageExtension);
+    : input.storageKey
+      ? {
+          relativePath: input.storageKey
+        }
+      : createWorkspaceStorageTarget(input.workspaceId, storageExtension);
   const record = await createDocumentRecord({
     workspaceId: input.workspaceId,
     uploadedById: actorUserId,
@@ -40,32 +49,36 @@ export async function registerDocumentUpload(input: UploadDocumentInput, actorUs
     metadata: input.metadata
   });
 
-  if (!buffer) {
+  if (!buffer && !input.storageKey) {
     return record;
   }
 
-  const analysis = await analyzeDocumentBuffer({
-    filename: input.filename,
-    mimeType: input.mimeType,
-    buffer
+  const redisAvailable = await isRedisAvailable();
+
+  if (redisAvailable) {
+    await enqueueDocumentIngestionJob({
+      documentId: record.id,
+      workspaceId: input.workspaceId
+    });
+
+    return {
+      ...record,
+      processingStatus: "PENDING",
+      storagePath: stored.relativePath,
+      queued: true
+    };
+  }
+
+  await processDocumentIngestionJob({
+    documentId: record.id,
+    workspaceId: input.workspaceId
   });
 
-  await updateDocumentAnalysis(record.id, {
-    parsedText: analysis.text,
-    metadata: {
-      ...analysis.metadata,
-      storagePath: stored.relativePath
-    },
-    extractedFacts: analysis.extractedFacts,
-    processingStatus: "READY",
-    chunks: analysis.chunks
-  });
+  const processed = await getDocumentById(record.id);
 
   return {
-    ...record,
-    processingStatus: "READY",
-    storagePath: stored.relativePath,
-    extractedFacts: analysis.extractedFacts
+    ...processed,
+    storagePath: processed.storageKey
   };
 }
 

@@ -23,6 +23,8 @@ const envSchema = z.object({
   GMAIL_APP_PASSWORD: z.preprocess(emptyStringToUndefined, z.string().optional()),
   GMAIL_IMAP_HOST: z.string().default("imap.gmail.com"),
   GMAIL_IMAP_PORT: z.coerce.number().int().positive().default(993),
+  BACKGROUND_EMAIL_SYNC_ENABLED: z.enum(["true", "false"]).default("true"),
+  BACKGROUND_EMAIL_SYNC_INTERVAL_MS: z.coerce.number().int().positive().default(120000),
   LOCAL_STORAGE_ROOT: z.string().default("./data"),
   MAX_UPLOAD_SIZE_BYTES: z.coerce.number().int().positive().default(10485760),
   REDIS_URL: z.string().default("redis://127.0.0.1:6379")
@@ -45,6 +47,8 @@ export const env = envSchema.parse({
   GMAIL_APP_PASSWORD: process.env.GMAIL_APP_PASSWORD,
   GMAIL_IMAP_HOST: process.env.GMAIL_IMAP_HOST,
   GMAIL_IMAP_PORT: process.env.GMAIL_IMAP_PORT,
+  BACKGROUND_EMAIL_SYNC_ENABLED: process.env.BACKGROUND_EMAIL_SYNC_ENABLED,
+  BACKGROUND_EMAIL_SYNC_INTERVAL_MS: process.env.BACKGROUND_EMAIL_SYNC_INTERVAL_MS,
   LOCAL_STORAGE_ROOT: process.env.LOCAL_STORAGE_ROOT,
   MAX_UPLOAD_SIZE_BYTES: process.env.MAX_UPLOAD_SIZE_BYTES,
   REDIS_URL: process.env.REDIS_URL

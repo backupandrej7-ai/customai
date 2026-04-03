@@ -2,13 +2,13 @@ import path from "path";
 import { EmailProvider } from "@prisma/client";
 import { ImapFlow } from "imapflow";
 import { google, gmail_v1 } from "googleapis";
-import { simpleParser } from "mailparser";
 import { createEmailOAuthState, consumeEmailOAuthState } from "@/lib/auth/oauth-state";
 import { logger } from "@/lib/audit/audit-logger";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { analyzeDocumentBuffer } from "@/lib/documents/document-intelligence-service";
 import {
+  getStoredEmailMessageForSync,
   getEmailProfileById,
   replaceEmailAttachments,
   updateEmailMessageProcessingState,
@@ -81,6 +81,11 @@ export const gmailLeastPrivilegeScopes = [
 
 async function sleep(ms: number) {
   await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function parseRawEmailMessage(source: Buffer) {
+  const { simpleParser } = await import("mailparser");
+  return simpleParser(source);
 }
 
 function decodeBase64Url(input?: string | null) {
@@ -363,6 +368,105 @@ function sanitizeUnknownForDatabase(value: unknown): unknown {
   }
 
   return value;
+}
+
+function stableJson(value: unknown) {
+  return JSON.stringify(value ?? null);
+}
+
+function normalizeStoredAttachmentSnapshot(input: {
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  externalId?: string | null;
+  checksum?: string | null;
+  extractedText?: string | null;
+  metadata?: unknown;
+}) {
+  return {
+    filename: input.filename,
+    mimeType: input.mimeType,
+    sizeBytes: input.sizeBytes,
+    externalId: input.externalId ?? null,
+    checksum: input.checksum ?? null,
+    extractedText: input.extractedText ?? null,
+    metadata: input.metadata ?? null
+  };
+}
+
+function normalizeIncomingAttachmentSnapshot(input: {
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  externalId?: string;
+  checksum?: string;
+  extractedText?: string;
+  metadata?: Record<string, unknown>;
+}) {
+  return {
+    filename: input.filename,
+    mimeType: input.mimeType,
+    sizeBytes: input.sizeBytes,
+    externalId: input.externalId ?? null,
+    checksum: input.checksum ?? null,
+    extractedText: input.extractedText ?? null,
+    metadata: input.metadata ?? null
+  };
+}
+
+function hasStoredMessageChanged(input: {
+  existingMessage: Awaited<ReturnType<typeof getStoredEmailMessageForSync>>;
+  incoming: {
+    threadExternalId: string;
+    subject?: string;
+    snippet?: string;
+    bodyText?: string;
+    bodyHtml?: string;
+    fromAddress: string;
+    toAddresses: string[];
+    ccAddresses: string[];
+    labels: string[];
+    metadata: Record<string, unknown>;
+    normalizedSnapshot: Record<string, unknown>;
+    receivedAt: Date;
+    attachments: Array<{
+      filename: string;
+      mimeType: string;
+      sizeBytes: number;
+      externalId?: string;
+      checksum?: string;
+      extractedText?: string;
+      metadata?: Record<string, unknown>;
+    }>;
+  };
+}) {
+  const existingMessage = input.existingMessage;
+  if (!existingMessage) {
+    return true;
+  }
+
+  const fieldChanged =
+    existingMessage.threadExternalId !== input.incoming.threadExternalId ||
+    existingMessage.subject !== input.incoming.subject ||
+    existingMessage.snippet !== input.incoming.snippet ||
+    existingMessage.bodyText !== input.incoming.bodyText ||
+    existingMessage.bodyHtml !== input.incoming.bodyHtml ||
+    existingMessage.fromAddress !== input.incoming.fromAddress ||
+    existingMessage.receivedAt.getTime() !== input.incoming.receivedAt.getTime() ||
+    stableJson(existingMessage.toAddresses) !== stableJson(input.incoming.toAddresses) ||
+    stableJson(existingMessage.ccAddresses) !== stableJson(input.incoming.ccAddresses) ||
+    stableJson(existingMessage.labels) !== stableJson(input.incoming.labels) ||
+    stableJson(existingMessage.metadata) !== stableJson(input.incoming.metadata) ||
+    stableJson(existingMessage.normalizedSnapshot) !== stableJson(input.incoming.normalizedSnapshot);
+
+  if (fieldChanged) {
+    return true;
+  }
+
+  const existingAttachments = existingMessage.attachments.map(normalizeStoredAttachmentSnapshot);
+  const incomingAttachments = input.incoming.attachments.map(normalizeIncomingAttachmentSnapshot);
+
+  return stableJson(existingAttachments) !== stableJson(incomingAttachments);
 }
 
 function sanitizeNormalizedMessage(message: NormalizedGmailMessage): NormalizedGmailMessage {
@@ -984,7 +1088,7 @@ export class GmailImapClient {
           cc?: Array<{ address?: string | null }>;
         };
       };
-      const parsed = await simpleParser(messageRecord.source);
+      const parsed = await parseRawEmailMessage(messageRecord.source);
       const attachments = await Promise.all(
         (parsed.attachments ?? []).map(async (attachment: {
           filename?: string | null;
@@ -1376,6 +1480,61 @@ export async function syncEmailProfile(profileId: string, workspaceId: string) {
         const message = sanitizeNormalizedMessage(
           await authorizedClient.client.getNormalizedMessage(messageRef.id)
         );
+        const preparedAttachments = message.attachments.map((attachment) => ({
+          filename: attachment.filename,
+          mimeType: attachment.mimeType,
+          sizeBytes: attachment.sizeBytes,
+          externalId: attachment.externalId,
+          checksum: attachment.contentBytes ? sha256(attachment.contentBytes) : undefined,
+          extractedText: attachment.extractedText,
+          metadata: attachment.metadata
+        }));
+        const preparedMetadata = sanitizeUnknownForDatabase({
+          provider: "gmail",
+          internetMessageId: message.internetMessageId
+        }) as Record<string, unknown>;
+        const preparedNormalizedSnapshot = sanitizeUnknownForDatabase({
+          subject: message.subject,
+          snippet: message.snippet,
+          attachmentCount: message.attachments.length
+        }) as Record<string, unknown>;
+        const existingMessage = await getStoredEmailMessageForSync({
+          emailProfileId: profile.id,
+          externalId: message.externalId
+        });
+        const messageChanged = hasStoredMessageChanged({
+          existingMessage,
+          incoming: {
+            threadExternalId: message.threadExternalId,
+            subject: message.subject,
+            snippet: message.snippet,
+            bodyText: message.bodyText,
+            bodyHtml: message.bodyHtml,
+            fromAddress: message.fromAddress,
+            toAddresses: message.toAddresses,
+            ccAddresses: message.ccAddresses,
+            labels: message.labelIds,
+            metadata: preparedMetadata,
+            normalizedSnapshot: preparedNormalizedSnapshot,
+            receivedAt: message.receivedAt,
+            attachments: preparedAttachments
+          }
+        });
+        const needsProcessing =
+          messageChanged ||
+          !existingMessage ||
+          existingMessage.processingState === "NEW" ||
+          existingMessage.processingState === "FAILED";
+
+        if (!needsProcessing) {
+          processedMessages.push({
+            externalId: message.externalId,
+            subject: message.subject,
+            status: "SYNCED"
+          });
+          continue;
+        }
+
         const storedMessage = await upsertEmailMessage({
           workspaceId,
           emailProfileId: profile.id,
@@ -1389,29 +1548,14 @@ export async function syncEmailProfile(profileId: string, workspaceId: string) {
           toAddresses: message.toAddresses,
           ccAddresses: message.ccAddresses,
           labels: message.labelIds,
-          metadata: sanitizeUnknownForDatabase({
-            provider: "gmail",
-            internetMessageId: message.internetMessageId
-          }) as Record<string, unknown>,
-          normalizedSnapshot: sanitizeUnknownForDatabase({
-            subject: message.subject,
-            snippet: message.snippet,
-            attachmentCount: message.attachments.length
-          }) as Record<string, unknown>,
+          metadata: preparedMetadata,
+          normalizedSnapshot: preparedNormalizedSnapshot,
           receivedAt: message.receivedAt
         });
 
         await replaceEmailAttachments({
           emailMessageId: storedMessage.id,
-          attachments: message.attachments.map((attachment) => ({
-            filename: attachment.filename,
-            mimeType: attachment.mimeType,
-            sizeBytes: attachment.sizeBytes,
-            externalId: attachment.externalId,
-            checksum: attachment.contentBytes ? sha256(attachment.contentBytes) : undefined,
-            extractedText: attachment.extractedText,
-            metadata: attachment.metadata
-          }))
+          attachments: preparedAttachments
         });
 
         await updateEmailMessageProcessingState({

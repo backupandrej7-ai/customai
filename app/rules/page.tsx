@@ -22,6 +22,7 @@ export default async function RulesPage() {
       pathname="/rules"
       heading="Rules"
       description="Write, review, and save inbox rules against real connected email addresses."
+      fitViewport
     >
       <RuleBuilder
         workspaceId={session.workspaceId}

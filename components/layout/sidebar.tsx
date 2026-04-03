@@ -31,7 +31,7 @@ export function Sidebar({ pathname }: { pathname: string }) {
   return (
     <aside className="sticky top-5 hidden h-[calc(100vh-2.5rem)] w-[268px] shrink-0 rounded-[28px] border border-slate-200/85 bg-white/84 p-5 shadow-[0_28px_68px_-40px_rgba(15,23,42,0.28)] ring-1 ring-inset ring-white/75 backdrop-blur lg:flex lg:flex-col dark:border-aqua/25 dark:bg-panel dark:shadow-[0_24px_48px_-24px_rgba(34,40,49,0.55)] dark:ring-aqua/12">
       <div className="border-b border-slate-200/80 pb-5 dark:border-aqua/20">
-        <Link href="/" className="inline-flex items-center rounded-[18px] px-2 py-1">
+        <Link href="/" prefetch className="inline-flex items-center rounded-[18px] px-2 py-1">
           <span className="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-aqua">
             Supreme Mobility
           </span>
@@ -47,6 +47,7 @@ export function Sidebar({ pathname }: { pathname: string }) {
             <Link
               key={item.href}
               href={item.href}
+              prefetch
               className={cn(
                 "group flex items-center gap-3 rounded-[18px] px-3.5 py-3 transition",
                 active
